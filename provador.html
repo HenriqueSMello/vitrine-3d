@@ -89,7 +89,7 @@ car.addEventListener('scroll', () => {
 }, { passive: true });
 
 // ---- rastreamento ----
-const S = { threshold: 0.9, NN: 31, translation: [0, -0.02, 0], baseScale: 0.95 };
+const S = { threshold: 0.8, NN: 31, translation: [0, -0.02, 0], baseScale: 0.95 };
 let three = null, loader = null, cache = {};
 function setName() { const v = P.variants[idx]; $('#name').innerHTML = `${P.name}<span>${v.nick} · tam. ${size} · ${(lengthM(pid, size) * 100).toFixed(1)} cm</span>`; }
 async function loadShoe(vid) {
@@ -131,7 +131,12 @@ async function main() {
     maxHandsDetected: 2,
     stabilizationSettings: { NNSwitchMask: { isRightHand: false, isFlipped: false } },
     landmarksStabilizerSpec: { minCutOff: 0.001, beta: 5 },
-    callbackTrack: undefined,
+    // atualiza o aviso do topo (não passar undefined: o helper só ignora null e quebraria o render)
+    callbackTrack: (st) => {
+      const n = (Array.isArray(st) ? st : [st]).filter((d) => d.isDetected).length;
+      const t = n === 2 ? 'Tênis calçados ✓' : n === 1 ? 'Mostre os dois pés' : 'Procurando seus pés…';
+      const e = document.getElementById('status'); if (e.textContent !== t) e.textContent = t;
+    },
   });
   htc.style.zIndex = 3; ar.style.zIndex = 4;   // correção do iOS citada no demo
   three.renderer.toneMapping = THREE.ACESFilmicToneMapping;
