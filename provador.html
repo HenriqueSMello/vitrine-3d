@@ -21,6 +21,8 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh}
 .loading{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 30%,#1d1d1f,#000);transition:opacity .6s}
 .loading.off{opacity:0;pointer-events:none}
 .loading div{text-align:center}.loading b{display:block;font-size:20px;margin-top:16px}.loading span{font-size:13px;opacity:.7}
+.loading button{margin-top:22px;height:48px;padding:0 28px;border-radius:999px;border:0;background:#0071e3;color:#fff;font-size:17px;font-weight:600}
+.loading code{display:block;margin-top:14px;font-size:11px;opacity:.5;max-width:300px;word-break:break-word}
 .ring{width:56px;height:56px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#fff;margin:auto;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .hint{position:fixed;z-index:5;left:50%;top:84px;transform:translateX(-50%);width:min(88%,380px);text-align:center;font-size:14px;line-height:1.45;
@@ -47,7 +49,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh}
 <canvas id="handTrackerCanvas"></canvas>
 <canvas id="ARCanvas"></canvas>
 
-<div class="loading" id="loading"><div><div class="ring"></div><b>Preparando o provador</b><span>Permita o uso da câmera</span></div></div>
+<div class="loading" id="loading"><div><b>Provador virtual</b><span>Aponte a câmera para os seus pés</span><br><button id="start">Abrir câmera</button></div></div>
 <div class="top"><button class="btn" id="close" aria-label="Fechar">×</button><div class="status" id="status">Procurando seus pés…</div><span style="width:42px"></span></div>
 <div class="hint" id="hint">Aponte a câmera para os seus pés, de qualquer ângulo. Arraste as bolinhas para trocar a cor. Toque no círculo para tirar foto.</div>
 <div class="name" id="name"></div>
@@ -150,8 +152,9 @@ async function main() {
     occ.scale.multiplyScalar(S.baseScale); occ.position.add(new THREE.Vector3().fromArray(S.translation));
     HandTrackerThreeHelper.add_threeOccluder(occ);
   });
-  await select(idx);
   $('#loading').classList.add('off');
+  // modelo 3D: erro aqui não é erro de câmera
+  try { await select(idx); } catch (e) { console.error(e); toast('Não foi possível carregar o modelo 3D'); }
   setTimeout(() => $('#hint').style.opacity = 0, 6000);
 }
 
@@ -172,10 +175,20 @@ function shoot() {
 $('#prevOk').onclick = () => $('#prev').classList.remove('on');
 $('#close').onclick = () => { if (history.length > 1) history.back(); else location.href = './'; };
 
-main().catch((e) => {
-  console.error(e);
-  $('#loading div').innerHTML = `<b>Não foi possível abrir a câmera</b><span>${e?.name === 'NotAllowedError' || /PERMISSION|WEBCAM/i.test(String(e)) ? 'Permita o acesso à câmera e recarregue a página.' : 'Seu aparelho ou navegador pode não ser compatível.'}</span>`;
-});
+// iOS/Safari: câmera e vídeo só iniciam de forma confiável depois de um toque do usuário
+$('#start').onclick = () => {
+  $('#loading div').innerHTML = '<div class="ring"></div><b>Preparando o provador</b><span>Permita o uso da câmera</span>';
+  main().catch((e) => {
+    console.error(e);
+    const code = String(e?.name || e?.message || e || 'erro desconhecido');
+    const perm = e?.name === 'NotAllowedError' || /PERMISSION|NOTALLOWED/i.test(code);
+    const msg = perm ? 'Permita o acesso à câmera em Ajustes › Safari › Câmera e recarregue a página.'
+      : /WEBCAM|VIDEO|MEDIASTREAM|DEVICE/i.test(code) ? 'A câmera não abriu. Confira a permissão em Ajustes › Apps › Safari › Câmera e feche outros apps que estejam usando a câmera.'
+      : /GL_/i.test(code) ? 'O navegador não liberou o processamento 3D (WebGL).'
+      : 'Seu aparelho ou navegador pode não ser compatível.';
+    $('#loading div').innerHTML = `<b>Não foi possível abrir a câmera</b><span>${msg}</span><code>${code}</code><button onclick="location.reload()">Tentar de novo</button>`;
+  });
+};
 </script>
 </body>
 </html>
