@@ -91,6 +91,7 @@ car.addEventListener('scroll', () => {
 }, { passive: true });
 
 // ---- rastreamento ----
+const SHOE_CX = -0.026;   // centro lateral (x) do tênis no GLB, definido em tools/bake_foot.py
 const S = { threshold: 0.8, NN: 31, translation: [0, -0.02, 0], baseScale: 0.95 };
 let three = null, loader = null, cache = {};
 function setName() { const v = P.variants[idx]; $('#name').innerHTML = `${P.name}<span>${v.nick} · tam. ${size} · ${(lengthM(pid, size) * 100).toFixed(1)} cm</span>`; }
@@ -109,7 +110,11 @@ async function select(i) {
   const shoe = (await loadShoe(v.vid)).clone();
   if (P.variants[idx] !== v) return;
   // escala real: o GLB está em BR 41; ajusta para a numeração escolhida
-  shoe.scale.multiplyScalar(S.baseScale * (lengthM(pid, size) / lengthM(pid, REF_BR)));
+  const k = S.baseScale * (lengthM(pid, size) / lengthM(pid, REF_BR));
+  shoe.scale.multiplyScalar(k);
+  // o rastreador espera o modelo-base do pé DIREITO (ele espelha sozinho para o esquerdo);
+  // o GLB gerado é de pé esquerdo, então espelhamos no eixo lateral (x) em torno do centro do tênis
+  shoe.scale.x *= -1; shoe.position.x += 2 * SHOE_CX * k;
   shoe.position.add(new THREE.Vector3().fromArray(S.translation));
   HandTrackerThreeHelper.clear_threeObjects(false);
   HandTrackerThreeHelper.add_threeObject(shoe);
