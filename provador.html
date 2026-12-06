@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/gh/WebAR-rocks/WebAR.rocks.hand@master/dist/WebARRocksHand.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.131.3/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.131.3/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.131.3/examples/js/environments/RoomEnvironment.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/WebAR-rocks/WebAR.rocks.hand@master/helpers/HandTrackerThreeHelper.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/WebAR-rocks/WebAR.rocks.hand@master/helpers/landmarksStabilizers/OneEuroLMStabilizer.js"></script>
 <style>
@@ -97,8 +98,41 @@ let three = null, loader = null, cache = {};
 function setName() { const v = P.variants[idx]; $('#name').innerHTML = `${P.name}<span>${v.nick} · tam. ${size} · ${(lengthM(pid, size) * 100).toFixed(1)} cm</span>`; }
 async function loadShoe(vid) {
   if (!FOOT_MODELS[vid]) return null;
-  cache[vid] ??= new Promise((res, rej) => loader.load(FOOT_MODELS[vid], (g) => res(g.scene), undefined, rej));
+  cache[vid] ??= new Promise((res, rej) => loader.load(FOOT_MODELS[vid], (g) => res(prepShoe(g.scene)), undefined, rej));
   return cache[vid];
+}
+// normais suaves: o GLB (TRELLIS) não traz NORMAL, então o GLTFLoader liga flatShading (facetado/serrilhado).
+// Calcula a média das normais das faces por posição (soldando as costuras de UV) para não marcar as emendas.
+function smoothNormals(geo) {
+  const pos = geo.attributes.position, n = pos.count, idx = geo.index;
+  const key = new Array(n), acc = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < n; i++) key[i] = `${Math.round(pos.getX(i) * 1e5)},${Math.round(pos.getY(i) * 1e5)},${Math.round(pos.getZ(i) * 1e5)}`;
+  const tri = idx ? idx.count : n;
+  for (let t = 0; t < tri; t += 3) {
+    const i0 = idx ? idx.getX(t) : t, i1 = idx ? idx.getX(t + 1) : t + 1, i2 = idx ? idx.getX(t + 2) : t + 2;
+    a.fromBufferAttribute(pos, i0); b.fromBufferAttribute(pos, i1); c.fromBufferAttribute(pos, i2);
+    const fn = c.sub(b).cross(a.sub(b));   // normal ponderada pela área
+    for (const k of [key[i0], key[i1], key[i2]]) { const v = acc.get(k); if (v) v.add(fn); else acc.set(k, fn.clone()); }
+  }
+  const nor = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const v = acc.get(key[i]); if (v) { v.normalize(); nor.set([v.x, v.y, v.z], i * 3); } }
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+}
+// material: o GLB não define metallicFactor (padrão glTF = 1.0 → metal puro, que sem reflexos fica preto)
+function prepShoe(root) {
+  const aniso = three.renderer.capabilities.getMaxAnisotropy();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!o.geometry.attributes.normal) smoothNormals(o.geometry);
+    for (const m of [].concat(o.material)) {
+      m.metalness = 0; m.roughness = 0.75; m.flatShading = false;
+      m.side = THREE.DoubleSide;           // a malha do TRELLIS tem buracos: sem isso o interior do calcanhar some/escurece
+      m.envMapIntensity = 0.7;
+      if (m.map) { m.map.encoding = THREE.sRGBEncoding; m.map.anisotropy = aniso; m.map.needsUpdate = true; }
+      m.needsUpdate = true;
+    }
+  });
+  return root;
 }
 async function select(i) {
   idx = i; haptic();
@@ -146,10 +180,15 @@ async function main() {
     },
   });
   htc.style.zIndex = 3; ar.style.zIndex = 4;   // correção do iOS citada no demo
-  three.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // cores do produto: sem tone mapping ACES (acinzentava os brancos); saída em sRGB
+  three.renderer.toneMapping = THREE.NoToneMapping;
   three.renderer.outputEncoding = THREE.sRGBEncoding;
-  three.scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 1.6));
-  const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(0.5, 1, 1); three.scene.add(dl);
+  // ambiente (reflexos difusos/especulares do PBR) gerado em código: não baixa nenhum HDR
+  const pmrem = new THREE.PMREMGenerator(three.renderer);
+  three.scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  three.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.3));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.5); dl.position.set(0.5, 1, 1); three.scene.add(dl);
   loader = new THREE.GLTFLoader();
   // oclusor: a perna/pé "esconde" a parte do tênis que fica atrás dela
   loader.load('models3d/occluder.glb', (g) => {
