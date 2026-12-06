@@ -134,6 +134,57 @@ function prepShoe(root) {
   });
   return root;
 }
+// ---- reflexos do ambiente real ----
+// A imagem da câmera (canvas do rastreador, preserveDrawingBuffer) vira o environment map do PBR, sobre uma
+// base neutra de estúdio (a câmera aponta para o chão: o "teto" que ilumina o tênis não aparece nela).
+// A cor/brilho médios da cena também tingem as luzes. Atualiza ~1,5x/s, em resolução mínima.
+const ENV = { every: 700, mix: 0.6, smooth: 0.35, hemi: 0.3, dir: 0.5 };
+const env = {};
+function initEnv(src) {
+  env.src = src;
+  env.pmrem = new THREE.PMREMGenerator(three.renderer);
+  env.rt = env.pmrem.fromScene(new THREE.RoomEnvironment(), 0.04);   // padrão até a câmera ter imagem
+  three.scene.environment = env.rt.texture;
+  env.hemi = new THREE.HemisphereLight(0xffffff, 0x8a8a8a, ENV.hemi); three.scene.add(env.hemi);
+  env.dl = new THREE.DirectionalLight(0xffffff, ENV.dir); env.dl.position.set(0.5, 1, 1); three.scene.add(env.dl);
+  env.small = Object.assign(document.createElement('canvas'), { width: 16, height: 8 });
+  env.sctx = env.small.getContext('2d', { willReadFrequently: true });
+  env.cv = Object.assign(document.createElement('canvas'), { width: 64, height: 32 });
+  env.ctx = env.cv.getContext('2d');
+  env.tex = new THREE.CanvasTexture(env.cv);
+  env.tex.mapping = THREE.EquirectangularReflectionMapping; env.tex.encoding = THREE.sRGBEncoding;
+  env.first = true;
+  setInterval(() => { if (!document.hidden) try { updateEnv(); } catch (e) { console.warn('ambiente:', e); } }, ENV.every);
+}
+function updateEnv() {
+  const { src, sctx, ctx } = env;
+  if (!src.width || !src.height) return;
+  // 1) câmera reduzida a 16x8 (o próprio downscale já desfoca), com média temporal para não piscar
+  sctx.globalAlpha = env.first ? 1 : ENV.smooth;
+  sctx.drawImage(src, 0, 0, 16, 8);
+  const px = sctx.getImageData(0, 0, 16, 8).data;
+  let r = 0, g = 0, b = 0;
+  for (let i = 0; i < px.length; i += 4) { r += px[i]; g += px[i + 1]; b += px[i + 2]; }
+  const n = px.length / 4; r /= n; g /= n; b /= n;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if (lum < 4) { sctx.clearRect(0, 0, 16, 8); return; }   // vídeo ainda não começou
+  env.first = false;
+  // 2) mapa equiretangular 64x32: base de estúdio (claro em cima, escuro embaixo) + câmera espelhada nas duas metades
+  const grad = ctx.createLinearGradient(0, 0, 0, 32);
+  grad.addColorStop(0, '#f4f4f4'); grad.addColorStop(0.5, '#c4c4c4'); grad.addColorStop(1, '#6a6a6a');
+  ctx.globalAlpha = 1; ctx.fillStyle = grad; ctx.fillRect(0, 0, 64, 32);
+  ctx.globalAlpha = ENV.mix; ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(env.small, 0, 0, 32, 32);
+  ctx.save(); ctx.scale(-1, 1); ctx.drawImage(env.small, -64, 0, 32, 32); ctx.restore();
+  env.tex.needsUpdate = true;
+  const rt = env.pmrem.fromEquirectangular(env.tex);
+  three.scene.environment = rt.texture; env.rt.dispose(); env.rt = rt;
+  // 3) luzes com a cor média da cena (metade branca, para não exagerar) e brilho acompanhando o ambiente
+  const m = Math.max(r, g, b, 1), k = Math.min(Math.max(lum / 120, 0.6), 1.25);
+  const tint = new THREE.Color(r / m, g / m, b / m).convertSRGBToLinear().lerp(new THREE.Color(1, 1, 1), 0.5);
+  env.hemi.color.copy(tint); env.dl.color.copy(tint);
+  env.hemi.intensity = ENV.hemi * k; env.dl.intensity = ENV.dir * k;
+}
 async function select(i) {
   idx = i; haptic();
   items.forEach((b, k) => b.classList.toggle('on', k === i));
@@ -183,12 +234,7 @@ async function main() {
   // cores do produto: sem tone mapping ACES (acinzentava os brancos); saída em sRGB
   three.renderer.toneMapping = THREE.NoToneMapping;
   three.renderer.outputEncoding = THREE.sRGBEncoding;
-  // ambiente (reflexos difusos/especulares do PBR) gerado em código: não baixa nenhum HDR
-  const pmrem = new THREE.PMREMGenerator(three.renderer);
-  three.scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
-  three.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.3));
-  const dl = new THREE.DirectionalLight(0xffffff, 0.5); dl.position.set(0.5, 1, 1); three.scene.add(dl);
+  initEnv(htc);
   loader = new THREE.GLTFLoader();
   // oclusor: a perna/pé "esconde" a parte do tênis que fica atrás dela
   loader.load('models3d/occluder.glb', (g) => {
