@@ -20,14 +20,23 @@ const lista = (v) => (Array.isArray(v) ? v : []);
 // só arquivos do próprio site: sem esquema (javascript:, https:), sem "/" inicial e sem ".."
 const caminho = (v) => (typeof v === 'string' && /^[\w-][\w./-]*$/.test(v) && !v.includes('..') ? v : null);
 
+/** Texto branco ou preto sobre a cor da loja: o que contrastar mais. */
+export function corDoTexto(hex) {
+  const [r, g, b] = [1, 3, 5].map((k) => { const c = parseInt(hex.slice(k, k + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#1d1d1f' : '#fff';
+}
+
 /** Escapa texto para uso dentro de innerHTML, inclusive em atributos entre aspas. */
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function erro(codigo, mensagem, causa) {
   return Object.assign(new Error(mensagem, { cause: causa }), { codigo });
 }
+/** Regras de formato, usadas também por tools/loja.mjs para não divergirem do site. */
+export const regras = { ID_LOJA, ehTexto, ehCor, ehId, caminho, lerWhatsapp };
+
 const inexistente = () => erro('inexistente', 'Não encontramos esta loja. Confira o endereço ou peça o link novamente a quem o enviou.');
-const indisponivel = (causa) => erro('indisponivel', 'Não foi possível abrir a loja agora. Verifique a sua conexão e tente de novo.', causa);
+const indisponivel = (causa) => console.error('Falha ao ler loja.json:', causa) || erro('indisponivel', 'Não foi possível abrir a loja agora. Verifique a sua conexão e tente de novo.', causa);
 
 const idDoCaminho = (pathname) => {
   const seg = pathname.split('/')[1].toLowerCase();
