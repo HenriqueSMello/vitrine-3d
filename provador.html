@@ -13,9 +13,10 @@
 <script src="vendor/webar-rocks-hand-4e168a652f7b/helpers/HandTrackerThreeHelper.js"></script>
 <script src="vendor/webar-rocks-hand-4e168a652f7b/helpers/landmarksStabilizers/OneEuroLMStabilizer.js"></script>
 <style>
-:root{--cor:#0071e3}
+:root{--cor:#0071e3;--cor-txt:#fff}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,system-ui,sans-serif;overflow:hidden;height:100vh}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
 canvas{position:fixed;inset:0;width:100vw;height:100vh}
 #handTrackerCanvas{z-index:1}#ARCanvas{z-index:2}
 .top{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
@@ -24,7 +25,7 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh}
 .loading{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 30%,#1d1d1f,#000);transition:opacity .6s}
 .loading.off{opacity:0;pointer-events:none}
 .loading div{text-align:center}.loading b{display:block;font-size:20px;margin-top:16px}.loading span{font-size:13px;opacity:.7}
-.loading button{margin-top:22px;height:48px;padding:0 28px;border-radius:999px;border:0;background:var(--cor);color:#fff;font-size:17px;font-weight:600}.loading button:disabled{opacity:.5}
+.loading button{margin-top:22px;height:48px;padding:0 28px;border-radius:999px;border:0;background:var(--cor);color:var(--cor-txt);font-size:17px;font-weight:600}.loading button:disabled{opacity:.5}
 .loading a{display:block;margin-top:20px;font-size:15px;color:#fff;opacity:.8}
 .loading>div{width:min(86%,340px)}.loading span{display:block;margin-top:6px;line-height:1.45}
 .loading code{display:block;margin:14px auto 0;font-size:11px;opacity:.5;max-width:300px;word-break:break-word}
@@ -46,25 +47,27 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .prev{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px}
 .prev.on{display:flex}.prev img{max-width:100%;max-height:72vh;border-radius:18px}.prev p{font-size:13px;opacity:.75}
-.prev button{height:44px;padding:0 24px;border-radius:999px;border:0;background:var(--cor);color:#fff;font-size:16px;font-weight:600}
+.prev button{height:44px;padding:0 24px;border-radius:999px;border:0;background:var(--cor);color:var(--cor-txt);font-size:16px;font-weight:600}
 </style>
 </head>
 <body>
 <canvas id="handTrackerCanvas"></canvas>
 <canvas id="ARCanvas"></canvas>
 
-<div class="loading" id="loading"><div><b>Provador virtual</b><span>Aponte a câmera para os seus pés</span><br><button id="start" disabled>Abrir câmera</button><a href="./" data-voltar>Voltar ao catálogo</a></div></div>
-<div class="top"><button class="btn" id="close" aria-label="Fechar">×</button><div class="status" id="status">Procurando seus pés…</div><span style="width:42px"></span></div>
+<div class="loading" id="loading"><div role="status"><b>Provador virtual</b><span>Aponte a câmera para os seus pés</span><br><button id="start" disabled>Abrir câmera</button><a href="./" data-voltar>Voltar ao catálogo</a></div></div>
+<div id="cena" inert>
+<div class="top"><button class="btn" id="close" aria-label="Fechar">×</button><div class="status" id="status" role="status">Procurando seus pés…</div><span style="width:42px"></span></div>
 <div class="hint" id="hint">Aponte a câmera para os seus pés, de qualquer ângulo. Arraste as bolinhas para trocar a cor. Toque no círculo para tirar foto.</div>
 <div class="name" id="name"></div>
 <div class="bottom"><div class="shutter"></div><div class="car" id="car"></div></div>
-<div class="toast" id="toast"></div>
-<div class="prev" id="prev"><img alt=""><p>Segure a foto para salvar</p><button id="prevOk">Voltar</button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="prev" id="prev" role="dialog" aria-modal="true" aria-label="Sua foto"><img alt="Foto do provador com o tênis escolhido"><p>Segure a foto para salvar</p><button id="prevOk">Voltar</button></div>
 
 <script type="module">
 import { DIMS, lengthM, REF_BR } from './dims.js';
 import { modeloPe, oclusorPe } from './foot3d.js';
-import { carregarLoja, urlLoja, esc } from './loja.js';
+import { carregarLoja, urlLoja, esc, corDoTexto } from './loja.js';
 
 const $ = (s) => document.querySelector(s);
 const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2200); };
@@ -83,6 +86,7 @@ try {
 } catch (e) { falha('Não foi possível abrir o provador', e.message); throw e; }
 document.title = `${loja.nome} · Provador`;
 document.documentElement.style.setProperty('--cor', loja.cores.principal);
+document.documentElement.style.setProperty('--cor-txt', corDoTexto(loja.cores.principal));
 const q = new URLSearchParams(location.search);
 const P = loja.produtos.find((p) => p.id === q.get('p')) ?? loja.produtos.find((p) => p.variants.some((v) => v.vid === q.get('v'))) ?? loja.produtos[0];
 const pid = P.id;
@@ -106,6 +110,8 @@ car.addEventListener('scroll', () => {
 const SHOE_CX = -0.026;   // centro lateral (x) do tênis no referencial do rastreador (ver foot3d.js)
 const S = { threshold: 0.8, NN: 31, translation: [0, -0.02, 0], baseScale: 0.95 };
 let three = null, loader = null;
+// a cor calçada fica no centro, e tocar nela tira a foto
+function marcar(i) { items.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-label', k === i ? `Tirar foto com a cor ${P.variants[k].nick}` : `Provar a cor ${P.variants[k].nick}`); }); }
 function setName() { const v = P.variants[idx]; $('#name').innerHTML = `${esc(P.name)}<span>${esc(v.nick)} · tam. ${size} · ${(lengthM(pid, size) * 100).toFixed(1)} cm</span>`; }
 // Modelo 3D pronto (variante.modelo3d.pe), se a loja tiver; senão, gera a partir das fotos (foot3d.js).
 const cache = new Map(), MAX_CACHE = 4;   // cada modelo gerado ocupa ~8 MB (textura + mipmaps + malha)
@@ -213,7 +219,7 @@ function updateEnv() {
 }
 async function select(i) {
   idx = i; haptic();
-  items.forEach((b, k) => b.classList.toggle('on', k === i));
+  marcar(i);
   setName();
   const v = P.variants[i];
   if (!three) return;
@@ -239,11 +245,25 @@ async function select(i) {
 }
 
 function fullscreen(cv) { cv.width = innerWidth * Math.min(devicePixelRatio, 2); cv.height = innerHeight * Math.min(devicePixelRatio, 2); }
+// O rastreador ignora falha ao baixar a rede de detecção e ficaria "preparando" para sempre. Aqui o download dele é
+// acompanhado para mostrar o progresso e transformar a falha em erro.
+const TAMANHO_REDE = 19.6e6;   // descomprimido; com gzip o navegador não informa o total
+const redeFalhou = new Promise((_, falhou) => {
+  const abrir = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (metodo, url, ...resto) {
+    if (String(url).includes('/neuralNets/')) {
+      this.addEventListener('progress', (e) => { const p = $('#progresso'); if (p) p.textContent = `Baixando o provador: ${Math.min(99, Math.round(e.loaded / TAMANHO_REDE * 100))}%`; });
+      this.addEventListener('loadend', () => { if (this.status !== 200) falhou(new Error(`download da rede de detecção falhou (${this.status || 'sem conexão'})`)); });
+    }
+    return abrir.call(this, metodo, url, ...resto);
+  };
+});
+redeFalhou.catch(() => {});
 async function main() {
   const htc = $('#handTrackerCanvas'), ar = $('#ARCanvas');
   fullscreen(htc); fullscreen(ar);
   loadShoe(P.variants[idx]).catch(() => {});   // adianta o primeiro tênis enquanto a câmera abre
-  three = await HandTrackerThreeHelper.init({
+  three = await Promise.race([redeFalhou, HandTrackerThreeHelper.init({
     poseLandmarksLabels: ['ankleBack', 'ankleOut', 'ankleIn', 'ankleFront', 'heelBackOut', 'heelBackIn', 'pinkyToeBaseTop', 'middleToeBaseTop', 'bigToeBaseTop'],
     enableFlipObject: true, cameraZoom: 1, freeZRot: false, threshold: S.threshold,
     scanSettings: {
@@ -262,7 +282,7 @@ async function main() {
       const t = n === 2 ? 'Tênis calçados ✓' : n === 1 ? 'Mostre os dois pés' : 'Procurando seus pés…';
       const e = document.getElementById('status'); if (e.textContent !== t) e.textContent = t;
     },
-  });
+  })]);
   htc.style.zIndex = 3; ar.style.zIndex = 4;   // correção do iOS citada no demo
   // cores do produto: sem tone mapping ACES (acinzentava os brancos); saída em sRGB
   three.renderer.toneMapping = THREE.NoToneMapping;
@@ -272,7 +292,7 @@ async function main() {
   const occ = oclusorPe(THREE);
   occ.scale.multiplyScalar(S.baseScale); occ.position.add(new THREE.Vector3().fromArray(S.translation));
   HandTrackerThreeHelper.add_threeOccluder(occ);
-  $('#loading').classList.add('off');
+  $('#loading').classList.add('off'); $('#loading').inert = true; $('#cena').inert = false;
   await select(idx);   // erro de modelo é tratado lá dentro: não é erro de câmera
   setTimeout(() => $('#hint').style.opacity = 0, 6000);
 }
@@ -288,10 +308,13 @@ function shoot() {
       const f = new File([blob], 'vitrine-3d.jpg', { type: 'image/jpeg' });
       if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f], title: loja.nome }); return; } catch {} }
       $('#prev img').src = URL.createObjectURL(blob); $('#prev').classList.add('on');
+      $('#cena').inert = true; $('#prevOk').focus();
     }, 'image/jpeg', 0.92);
   });
 }
-$('#prevOk').onclick = () => $('#prev').classList.remove('on');
+const fecharFoto = () => { if (!$('#prev').classList.contains('on')) return; $('#prev').classList.remove('on'); URL.revokeObjectURL($('#prev img').src); $('#cena').inert = false; items[idx].focus({ preventScroll: true }); };
+$('#prevOk').onclick = fecharFoto;
+addEventListener('keydown', (e) => e.key === 'Escape' && fecharFoto());
 // só volta no histórico se veio do catálogo; quem abriu o link direto (WhatsApp, Instagram) vai para o catálogo da loja
 $('#close').onclick = () => { if (history.length > 1 && document.referrer.startsWith(location.origin + '/')) history.back(); else location.href = urlLoja('index.html'); };
 // girou o celular: refaz o enquadramento (a barra de endereço só muda a altura, e isso é ignorado)
@@ -304,15 +327,16 @@ addEventListener('resize', () => {
   }, 250);
 });
 
-setName(); items[idx].classList.add('on'); requestAnimationFrame(() => center(idx, false));
+setName(); marcar(idx); requestAnimationFrame(() => center(idx, false));
 // ---- abrir a câmera e explicar o que deu errado ----
 // O rastreador devolve sempre WEBCAM_UNAVAILABLE; o motivo verdadeiro (negada, em uso, sem câmera) está no erro do
 // getUserMedia, guardado aqui. Pedir a câmera antes, só para testar, faria alguns aparelhos perguntarem duas vezes.
-let erroCamera = null;
+let erroCamera = null, falhou = false;
+const videos = [], desligar = () => videos.splice(0).forEach((s) => s.getTracks().forEach((t) => t.stop()));   // nada de câmera ligada na tela de erro
 const camera = navigator.mediaDevices;
 if (camera?.getUserMedia) {
   const original = camera.getUserMedia.bind(camera);
-  camera.getUserMedia = (c) => original(c).catch((e) => { if (erroCamera?.name !== 'NotAllowedError') erroCamera = e; throw e; });
+  camera.getUserMedia = (c) => original(c).then((s) => { videos.push(s); if (falhou) desligar(); return s; }).catch((e) => { if (erroCamera?.name !== 'NotAllowedError') erroCamera = e; throw e; });
 }
 const temWebGL = () => { try { const g = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch { return false; } };
 const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -325,6 +349,7 @@ function explica(e) {
   if (/NotFound|DevicesNotFound/i.test(nome)) return ['Nenhuma câmera encontrada', 'Abra este link em um celular com câmera traseira.', code];
   if (/NotReadable|TrackStart|Abort/i.test(nome)) return ['A câmera está ocupada', 'Feche outros aplicativos que estejam usando a câmera e tente de novo.', code];
   if (/GL_|GLCONTEXT/i.test(code)) return ['Este aparelho não consegue abrir o provador', `O navegador não liberou o processamento 3D. Atualize o ${NAVEGADOR} ou use outro celular.`, code];
+  if (/rede de detecção/.test(code)) return ['O provador não terminou de baixar', 'Verifique a sua conexão e tente de novo. No Wi-Fi costuma ser mais rápido.', code];
   if (/WEBCAM|VIDEO|MEDIASTREAM|DEVICE/i.test(code) || erroCamera) return ['A câmera não abriu', `Feche outros aplicativos que usem a câmera e tente de novo. Se continuar, abra este link no ${NAVEGADOR}.`, code];
   return ['Não foi possível abrir o provador', 'Verifique a sua conexão e tente de novo. Se continuar, o aparelho pode não ser compatível.', code];
 }
@@ -334,8 +359,8 @@ else if (!temWebGL()) falha('Este aparelho não consegue abrir o provador', `O n
 else {
   $('#start').disabled = false;
   $('#start').onclick = () => {
-    $('#loading div').innerHTML = '<div class="ring"></div><b>Preparando o provador</b><span>Permita o uso da câmera. A primeira abertura pode demorar um pouco.</span>';
-    main().catch((e) => { console.error(e); falha(...explica(e)); });
+    $('#loading div').innerHTML = '<div class="ring"></div><b>Preparando o provador</b><span>Permita o uso da câmera. A primeira abertura baixa cerca de 11 MB e pode demorar no 4G.</span><span id="progresso" aria-live="off"></span>';
+    main().catch((e) => { console.error(e); falhou = true; desligar(); falha(...explica(e)); });
   };
 }
 </script>
