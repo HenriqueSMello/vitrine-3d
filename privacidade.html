@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidade</title>
+<!--
+  RASCUNHO: este texto descreve o que o código do site faz, mas NÃO é parecer jurídico.
+  Antes de publicar: preencher os campos entre colchetes e pedir revisão jurídica (LGPD), em especial
+  quem é o controlador dos dados (a loja ou quem opera a vitrine), a base legal e o prazo dos logs.
+  Se o código mudar (câmera, foto, métricas, recursos externos), atualizar o texto.
+-->
+<link rel="stylesheet" href="vendor/inter-5.3.2/inter.css">
+<style>
+:root{--bg:#fbfbfd;--ink:#1d1d1f;--mute:#6e6e73;--line:#d2d2d7;--cor:#0071e3;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+a{color:var(--cor);text-decoration:none}a:hover{text-decoration:underline}
+.nav{position:sticky;top:0;height:52px;display:flex;align-items:center;padding:0 max(22px,calc((100vw - 720px)/2));font-size:15px;
+  background:rgba(251,251,253,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.06)}
+main{max-width:764px;margin:0 auto;padding:56px 22px 80px}
+h1{font-size:clamp(34px,6vw,48px);line-height:1.08;font-weight:700;letter-spacing:-.03em}
+.lead{font-size:19px;line-height:1.45;color:var(--mute);margin:16px 0 12px}
+h2{font-size:22px;letter-spacing:-.02em;margin:36px 0 8px}
+p,li{font-size:16px;line-height:1.6}p+p{margin-top:10px}
+ul{padding-left:20px}li+li{margin-top:6px}
+mark{background:#fff1c2;color:inherit;padding:0 4px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="nav"><a id="voltar" href="./">‹ Voltar ao catálogo</a></div>
+<main>
+  <h1>Política de privacidade</h1>
+  <p class="lead">A imagem da sua câmera é processada no seu aparelho e não é enviada para nós.</p>
+  <p>Este site é operado por <mark>[NOME DA EMPRESA]</mark>. Dúvidas e pedidos sobre os seus dados: <mark>[E-MAIL DE CONTATO]</mark>.</p>
+
+  <h2>Câmera e provador virtual</h2>
+  <ul>
+    <li>A câmera só é usada no provador, depois que você toca em “Abrir câmera” e autoriza no navegador. O site não pede acesso ao microfone.</li>
+    <li>O reconhecimento dos pés e o desenho do tênis acontecem no próprio aparelho. O site não envia nem grava o vídeo.</li>
+    <li>Você pode retirar a permissão a qualquer momento nas configurações do navegador. O catálogo funciona sem a câmera.</li>
+  </ul>
+
+  <h2>Fotos</h2>
+  <p>A foto só é tirada quando você toca no círculo. Ela é criada no seu aparelho e não é enviada para nós. O site abre o menu de compartilhamento do aparelho ou mostra a foto na tela, e você decide se quer salvar, compartilhar e com quem.</p>
+
+  <h2>“Ver no seu espaço”</h2>
+  <p>Este botão usa a realidade aumentada do seu aparelho ou navegador, como o Quick Look, da Apple, ou o Scene Viewer, do Google. Quando um desses recursos é aberto, valem também as regras de privacidade de quem o oferece.</p>
+
+  <h2>Compra pelo WhatsApp</h2>
+  <p>O botão de compra abre o WhatsApp com uma mensagem pronta sobre o produto escolhido. Nada é enviado à loja até você mandar a mensagem. A partir daí, a loja recebe o seu número e o que você escrever, e vale também a política de privacidade do WhatsApp.</p>
+
+  <h2>Registros de acesso</h2>
+  <p>Como em qualquer site, o servidor recebe dados técnicos quando você abre uma página, como endereço IP, data e hora, página acessada e tipo de navegador. Ele pode guardar esses registros para segurança e solução de problemas.</p>
+
+  <h2>Cookies e preferências</h2>
+  <p>O site não cria cookies nem usa ferramentas de publicidade ou de métricas. Ele guarda no seu navegador apenas a quantidade de colunas que você escolheu no catálogo. Para apagar, limpe os dados do site no navegador.</p>
+
+  <h2>Seus direitos</h2>
+  <p>A Lei Geral de Proteção de Dados (LGPD) garante direitos como confirmar se tratamos dados seus, acessá-los, corrigi-los e pedir a exclusão. Para exercê-los, escreva para <mark>[E-MAIL DE CONTATO]</mark>.</p>
+</main>
+<script>
+// volta para a mesma loja de onde a pessoa veio
+const loja = new URLSearchParams(location.search).get('loja');
+if (/^[a-z0-9-]+$/.test(loja || '')) document.getElementById('voltar').href = './?loja=' + loja;
+</script>
+</body>
+</html>
