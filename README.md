@@ -33,6 +33,10 @@ Ids reservados, que não podem ser nome de loja: `img`, `vendor`, `models`, `mod
 
 ## Criar uma loja
 
+Atalho, com o Node 22 instalado: `node tools/loja.mjs criar solado "Solado Calçados"` cria o arquivo, e
+`node tools/loja.mjs validar solado` lista, em português, tudo o que falta ou está errado (preço entre aspas, cor inválida,
+foto que não existe, WhatsApp sem 55, id repetido). Sem id, `validar` confere todas as lojas. Passo a passo:
+
 1. Escolha um id com letras minúsculas, números e hífen (ex.: `solado`) que não seja reservado.
 2. Copie `lojas/demo/loja.json` para `lojas/solado/loja.json` e troque nome, cores, WhatsApp, rodapé e produtos.
 3. Coloque as fotos de cada cor em `img/`, com fundo transparente. A pasta é comum a todas as lojas: use o id da loja
@@ -40,7 +44,9 @@ Ids reservados, que não podem ser nome de loja: `img`, `vendor`, `models`, `mod
    `<vid>_lat.webp` (lado externo), `<vid>_med.webp` (lado interno), `<vid>_03.webp` e `<vid>_04.webp` (outros ângulos).
    Para o provador ficar fiel no cadarço e no bico, inclua também `<vid>_topL.webp` e `<vid>_topR.webp` (pé esquerdo e
    direito vistos de cima, bico para cima).
-4. Abra `?loja=solado` e veja o console: produto com dado obrigatório inválido é ignorado, com um aviso.
+4. Rode `node tools/loja.mjs validar solado` até não haver erro e abra `?loja=solado`. No site, produto com dado
+   obrigatório inválido é ignorado, com um aviso no console.
+5. Para divulgar um tênis, acrescente `#<id do produto>` ao endereço da loja: abre direto na ficha dele.
 
 ## Formato do `loja.json`
 
@@ -107,10 +113,25 @@ Os textos vêm de clientes. Ao inserir com `innerHTML`, passe por `esc()`; cores
 - `swipe.js`: gestos (carrosséis e arrastar para fechar)
 - `gen3d.js`: gera um GLB aproximado a partir das fotos laterais
 - `dims.js`: medidas e escala por numeração
+- `tools/loja.mjs`: cria e valida lojas
+- `testes/`: testes no navegador e lojas fictícias, que o site publicado não abre
 - `tools/build_models.py`: recorte de fundo e preparo das imagens
+
+## Testes
+
+O site não tem etapa de build; só os testes usam o Playwright:
+
+```bash
+npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install chromium   # só na primeira vez
+node --test testes/site.test.mjs
+```
+
+Sobem um servidor próprio, que imita o GitHub Pages (`/vitrine-3d/`) e o endereço por loja (`/<loja>/`), e conferem catálogo,
+ficha, WhatsApp, link direto, teclado, falhas de modelo, segunda loja, `loja.json` malicioso e provador.
+A câmera é simulada: **o rastreamento do pé, o "Ver no seu espaço" e o Safari do iPhone precisam ser testados num celular.**
 
 ## Pendência: fotos
 
 As fotos da demo vieram do catálogo de um fornecedor e **ainda não têm autorização para uso comercial**.
-Enquanto isso, `index.html` tem `<meta name="robots" content="noindex">`, que vale para todas as lojas.
-Antes de vender: obter a autorização ou trocar as fotos (e os modelos 3D feitos a partir delas) e só então remover essa linha.
+Enquanto isso, todas as páginas têm `<meta name="robots" content="noindex">`, que vale para todas as lojas.
+Antes de vender: obter a autorização ou trocar as fotos (e os modelos 3D feitos a partir delas) e só então remover essa linha de `index.html` e `provador.html`.

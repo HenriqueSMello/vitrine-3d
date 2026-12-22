@@ -11,7 +11,7 @@ DESTINO="${DESTINO:-jarvis-vps:/var/www/vitrine-3d/}"
 PASTAS=(vendor img models3d lojas)
 ARQUIVOS=(dims.js foot3d.js gen3d.js loja.js swipe.js index.html provador.html privacidade.html 404.html)
 # Ficam de fora de propósito.
-FORA=(README.md AGENTS.md KIT-DE-VENDA.md PESQUISA-CONCORRENTES.md tools deploy)
+FORA=(README.md AGENTS.md KIT-DE-VENDA.md PESQUISA-CONCORRENTES.md tools testes deploy)
 
 # Caminhos do próprio site: nunca podem ser nome de loja. A lista se repete em loja.js e, duas vezes,
 # em vitrine-3d.caddy; o script confere se são todas iguais.
