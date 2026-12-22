@@ -1,14 +1,116 @@
 # Vitrine 3D
 
-Catálogo de tênis com visualização 3D e realidade aumentada (projeto acadêmico).
+Catálogo de tênis para lojas, com visualização em realidade aumentada e provador no pé pela câmera do celular.
+Um único site atende várias lojas: cada uma tem sua marca, seus produtos e seu WhatsApp num arquivo `loja.json`.
 
-O modelo 3D de cada tênis é gerado **no navegador**, na hora, a partir de duas fotos laterais recortadas
-(`img/<id>_lat.webp` e `img/<id>_med.webp`): a silhueta vira a geometria, a forma é "inflada" em escala real
-(~30 cm) e as fotos viram textura. O `.glb` resultante é exibido com `<model-viewer>` e aberto em AR
-(Quick Look no iPhone, WebXR/Scene Viewer no Android).
+Site estático, em ES modules, sem etapa de build.
 
-- `index.html` — catálogo e página de produto
-- `gen3d.js` — gerador foto → GLB
-- `tools/build_models.py` — recorte de fundo (rembg) e geração offline das imagens
+## Rodar local
 
-Preços e estoque fictícios. Fotos usadas apenas para fins de estudo.
+```bash
+python3 -m http.server 8000
+```
+
+- `http://localhost:8000/` abre a loja `demo`
+- `http://localhost:8000/?loja=solado` abre `lojas/solado/loja.json`
+
+A câmera só funciona em `localhost` ou em HTTPS. Para testar no celular é preciso um endereço HTTPS.
+
+## Endereço de cada loja
+
+Em produção: `https://vitrine3d.app/<loja>/`. O `loja.js` descobre a loja nesta ordem:
+
+1. primeiro segmento do caminho, se for um id válido e não reservado;
+2. `?loja=<id>` (uso local, com servidor simples);
+3. `demo`.
+
+O servidor precisa redirecionar `/<loja>` para `/<loja>/` e remover o prefixo: `/solado/img/x.webp` entrega `img/x.webp`.
+Por isso **todos os caminhos do site são relativos**, sem barra inicial e sem `<base>`. Para criar links entre páginas,
+use `urlLoja('provador.html', { p: 'nb550' })`, que funciona nos dois modos.
+
+Ids reservados, que não podem ser nome de loja: `img`, `vendor`, `models`, `models3d`, `lojas`, `deploy`, `tools`, `api`,
+`admin`, `privacidade`, `vitrine-3d` (constante `RESERVADOS` em `loja.js`; mantenha a configuração do servidor igual a ela).
+
+## Criar uma loja
+
+1. Escolha um id com letras minúsculas, números e hífen (ex.: `solado`) que não seja reservado.
+2. Copie `lojas/demo/loja.json` para `lojas/solado/loja.json` e troque nome, cores, WhatsApp, rodapé e produtos.
+3. Coloque as fotos de cada cor em `img/`, com fundo transparente. A pasta é comum a todas as lojas: use o id da loja
+   no começo do `vid` (ex.: `solado-runner-azul`) para não sobrescrever fotos de outra. São quatro obrigatórias por cor:
+   `<vid>_lat.webp` (lado externo), `<vid>_med.webp` (lado interno), `<vid>_03.webp` e `<vid>_04.webp` (outros ângulos).
+   Para o provador ficar fiel no cadarço e no bico, inclua também `<vid>_topL.webp` e `<vid>_topR.webp` (pé esquerdo e
+   direito vistos de cima, bico para cima).
+4. Abra `?loja=solado` e veja o console: produto com dado obrigatório inválido é ignorado, com um aviso.
+
+## Formato do `loja.json`
+
+```json
+{
+  "nome": "Solado",
+  "logo": "lojas/solado/logo.svg",
+  "cores": { "principal": "#0a7d4f", "degrade": ["#0a7d4f", "#35c28a"] },
+  "whatsapp": "",
+  "parcelamento": "em até 3x sem juros",
+  "rodape": "Solado Calçados",
+  "produtos": [
+    {
+      "id": "runner",
+      "name": "Runner One",
+      "brand": "Marca",
+      "tag": "Novidade",
+      "price": 499.9,
+      "desc": "Descrição curta.",
+      "tint": ["#d6e0f6", "#eceef2", "#e4e9f5"],
+      "variants": [
+        {
+          "vid": "solado-runner-azul",
+          "nick": "Azul",
+          "sku": "RUN-01",
+          "colors": ["#1e2f5a", "#f4f4f2"],
+          "modelo3d": { "espaco": "models3d/runner.glb", "pe": "models3d/runner_foot.glb" }
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Campo | Obrigatório | Observação |
+|---|---|---|
+| `nome` | sim | aparece no topo e no título da página |
+| `logo` | não | caminho relativo dentro do site; sem ele aparece um ícone com as cores da loja |
+| `cores.principal` | não | `#rrggbb`; prefira um tom que se leia sobre branco, pois também é usado em links |
+| `cores.degrade` | não | duas ou mais cores para o título e o botão de provar; sem ele usa a principal |
+| `whatsapp` | não | número brasileiro com `55` + DDD + número; vazio ou inválido mostra um aviso no lugar da compra |
+| `parcelamento` | não | texto ao lado do preço; só preencha se a loja realmente oferecer a condição |
+| `rodape` | não | texto do rodapé; sem ele aparece o nome da loja |
+| `id`, `name`, `price`, `variants` | sim | por produto; `price` é número, em reais; `id` e `vid` aceitam letras, números, `_` e `-` |
+| `brand`, `tag`, `desc`, `tint` | não | `brand` cria os filtros; `tint` são as três cores de fundo do topo |
+| `nick`, `sku`, `colors` | não | por cor; vão na mensagem do WhatsApp (`nick`, `sku`) e nas bolinhas do cartão (`colors`) |
+| `modelo3d.espaco` | não | GLB para "Ver no seu espaço", no tamanho BR 41; sem ele o modelo é gerado das fotos no navegador |
+| `modelo3d.pe` | não | GLB preparado para o provador no pé; sem ele o tênis é gerado das fotos (`foot3d.js`) |
+
+Na demo, `nick`, `sku` e `colors` também aparecem no nível do produto; o site usa os da primeira variante.
+
+Medidas reais por modelo ficam em `dims.js`, pelo `id` do produto; ids sem medida usam as do New Balance 550.
+A numeração exibida é fixa, de 36 a 43, e não há controle de estoque: a loja confirma pelo WhatsApp.
+
+Os textos vêm de clientes. Ao inserir com `innerHTML`, passe por `esc()`; cores, caminhos e ids já saem validados de `loja.js`.
+
+## Arquivos
+
+- `index.html`: catálogo e ficha do produto
+- `loja.js`: descobre, carrega e valida a loja
+- `lojas/<id>/loja.json`: dados de cada loja
+- `provador.html`: provador no pé pela câmera
+- `foot3d.js`: gera das fotos o tênis do provador, e o oclusor da perna
+- `swipe.js`: gestos (carrosséis e arrastar para fechar)
+- `gen3d.js`: gera um GLB aproximado a partir das fotos laterais
+- `dims.js`: medidas e escala por numeração
+- `tools/build_models.py`: recorte de fundo e preparo das imagens
+
+## Pendência: fotos
+
+As fotos da demo vieram do catálogo de um fornecedor e **ainda não têm autorização para uso comercial**.
+Enquanto isso, `index.html` tem `<meta name="robots" content="noindex">`, que vale para todas as lojas.
+Antes de vender: obter a autorização ou trocar as fotos (e os modelos 3D feitos a partir delas) e só então remover essa linha.

@@ -1,0 +1,100 @@
+# Vitrine 3D — vai para /etc/caddy/sites/vitrine-3d.caddy (ver README.md).
+# HTTPS e http -> https são automáticos; o DNS dos dois nomes precisa apontar antes do reload.
+www.vitrine3d.app {
+	redir https://vitrine3d.app{uri} permanent
+}
+
+vitrine3d.app {
+	# route: executa na ordem escrita. O prefixo da loja sai antes das regras de cache, tipo e bloqueio,
+	# então elas valem igual para /img/x.webp e /<loja>/img/x.webp.
+	route {
+		root * /var/www/vitrine-3d
+
+		# ---- segurança ----
+		header -Server
+		header {
+			Strict-Transport-Security "max-age=2592000"
+			X-Content-Type-Options nosniff
+			Referrer-Policy strict-origin-when-cross-origin
+			Permissions-Policy "camera=(self), xr-spatial-tracking=(self), accelerometer=(self), gyroscope=(self), magnetometer=(self), microphone=(), geolocation=(), payment=(), usb=()"
+			# 'unsafe-inline': as páginas têm <script>, <style>, style="" e um onclick embutidos.
+			# Nada usa eval() nem WebAssembly com os GLB atuais. Um GLB comprimido com Draco/KTX2 faria o
+			# model-viewer buscar decodificadores em www.gstatic.com, o que esta política bloqueia.
+			# worker-src blob:  : WebAR.rocks.hand cria o worker a partir de um Blob.
+			# connect/img blob: : GLB gerado no navegador, texturas dos GLB e prévia da foto.
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+		}
+
+		# ---- lojas por caminho: /<loja>/... ----
+		# É loja se o 1º segmento só tem [a-z0-9-], não é reservado e existe lojas/<segmento>/loja.json.
+		# Os reservados têm de ser iguais aos de loja.js (deploy.sh confere). Loja inexistente não casa aqui e acaba em 404.
+		@loja_sem_barra {
+			path_regexp ^/[a-z0-9-]+$
+			not path /img /vendor /models /models3d /lojas /deploy /tools /api /admin /privacidade /vitrine-3d
+			file /lojas/{path.0}/loja.json
+		}
+		redir @loja_sem_barra {path}/{?query}
+
+		@loja {
+			path_regexp ^/[a-z0-9-]+/
+			not path /img/* /vendor/* /models/* /models3d/* /lojas/* /deploy/* /tools/* /api/* /admin/* /privacidade/* /vitrine-3d/*
+			file /lojas/{path.0}/loja.json
+		}
+		uri @loja strip_prefix /{path.0}
+
+		# ---- daqui em diante o caminho já está sem a loja ----
+		# Defesa extra: o deploy.sh já não envia estes arquivos.
+		@interno path */.* /tools/* /deploy/* *.md *.py *.sh *.caddy
+		error @interno 404
+
+		encode {
+			zstd
+			gzip
+			match {
+				header Content-Type text/*
+				header Content-Type application/json*
+				header Content-Type application/javascript*
+				header Content-Type image/svg+xml*
+			}
+		}
+
+		@glb path *.glb
+		header @glb Content-Type model/gltf-binary
+
+		# ---- cache (os três grupos não se sobrepõem) ----
+		# vendor/ tem a versão no nome da pasta: nunca muda no mesmo endereço.
+		@vendor path /vendor/*
+		header @vendor Cache-Control "public, max-age=31536000, immutable"
+		# Ao trocar uma foto ou modelo, use um nome novo: quem já visitou guarda o antigo por 30 dias.
+		@midia path /img/* /models3d/*
+		header @midia Cache-Control "public, max-age=2592000"
+		# HTML, JS e lojas/*: o navegador sempre confere se mudou (ETag), sem baixar de novo à toa.
+		@resto not path /vendor/* /img/* /models3d/*
+		header @resto Cache-Control "no-cache"
+
+		file_server
+	}
+
+	# O cache e o tipo são redefinidos: senão um 404 em /img/ ou .glb herdaria os do arquivo.
+	handle_errors {
+		root * /var/www/vitrine-3d
+		header -Server
+		header Cache-Control "no-store"
+
+		@inexistente expression {err.status_code} == 404
+		handle @inexistente {
+			header Content-Type "text/html; charset=utf-8"
+			rewrite * /404.html
+			file_server {
+				status 404
+			}
+		}
+		handle {
+			respond "{err.status_code} {err.status_text}" {err.status_code}
+		}
+	}
+
+	# Registro de acesso (IP, data, página). Desligado: só ative se precisar, e mantenha a
+	# privacidade.html coerente com o prazo de retenção.
+	# log
+}

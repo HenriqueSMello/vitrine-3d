@@ -1,0 +1,166 @@
+{
+  "nome": "Vitrine 3D",
+  "logo": null,
+  "cores": {
+    "principal": "#0071e3",
+    "degrade": ["#0071e3", "#7a5cff", "#ff5f6d"]
+  },
+  "whatsapp": "",
+  "rodape": "Loja de demonstração: preços e estoque são fictícios e nada está à venda.",
+  "produtos": [
+    {
+      "id": "aj1",
+      "variants": [
+        {
+          "vid": "aj1",
+          "nick": "Panda Prank · Dragon",
+          "sku": "553558-065",
+          "colors": ["#121212", "#1f8a4c", "#efe9d8"]
+        },
+        {
+          "vid": "aj1_b",
+          "nick": "Panda Prank · Jungle",
+          "sku": "553558-040",
+          "colors": ["#3b3d36", "#7b8a63", "#e8e2d3"]
+        }
+      ],
+      "tint": ["#cdeedb", "#ece7d6", "#e3f3ea"],
+      "brand": "Jordan",
+      "tag": "Edição limitada",
+      "name": "Air Jordan 1 Low",
+      "nick": "Panda Prank · Dragon",
+      "sku": "553558-065",
+      "price": 1099,
+      "colors": ["#121212", "#1f8a4c", "#efe9d8"],
+      "desc": "Cabedal em couro com estampa de dragão, sobreposições em textura de serpente e solado verde. O clássico de 1985 numa leitura de rua."
+    },
+    {
+      "id": "af1w",
+      "variants": [
+        {
+          "vid": "af1w",
+          "nick": "Triple White",
+          "sku": "CW2288-111",
+          "colors": ["#ffffff", "#e9e9ec"]
+        },
+        {
+          "vid": "af1t",
+          "nick": "Wheat",
+          "sku": "CJ9179-200",
+          "colors": ["#c08a4a", "#e0b77a"]
+        },
+        {
+          "vid": "af1_c",
+          "nick": "Black Panda",
+          "sku": "DV0788-020",
+          "colors": ["#151515", "#f2f2f2", "#b8bec7"]
+        }
+      ],
+      "tint": ["#dfe9f7", "#eef0f6", "#f3f6fb"],
+      "brand": "Nike",
+      "tag": "Clássico",
+      "name": "Nike Air Force 1 '07",
+      "nick": "Triple White",
+      "sku": "CW2288-111",
+      "price": 799,
+      "colors": ["#ffffff", "#e9e9ec"],
+      "desc": "Couro branco, entressola com Air e o perfil que virou ícone. Combina com tudo, de verdade."
+    },
+    {
+      "id": "dunk",
+      "variants": [
+        {
+          "vid": "dunk",
+          "nick": "Baroque Brown",
+          "sku": "HQ1625-200",
+          "colors": ["#6b4a33", "#2d3f73", "#f07a6a"]
+        },
+        {
+          "vid": "dunk_b",
+          "nick": "White Royal",
+          "sku": "HF5441-121",
+          "colors": ["#f7f7f5", "#2a4b9b", "#c99a5b"]
+        },
+        {
+          "vid": "dunk_c",
+          "nick": "Ice Blue",
+          "sku": "HF5441-105",
+          "colors": ["#f5f7fa", "#bcd6ee", "#b9bcc2"]
+        }
+      ],
+      "tint": ["#f7d3c8", "#d4dcf2", "#efe2d6"],
+      "brand": "Nike",
+      "tag": "Novidade",
+      "name": "Nike SB Dunk Low",
+      "nick": "Baroque Brown",
+      "sku": "HQ1625-200",
+      "price": 999,
+      "colors": ["#6b4a33", "#2d3f73", "#f07a6a"],
+      "desc": "Camurça marrom e azul-marinho com Swoosh salmão, língua acolchoada com Zoom e solado vulcanizado. Feito para o skate e para a rua."
+    },
+    {
+      "id": "nb550",
+      "variants": [
+        {
+          "vid": "nb550",
+          "nick": "White Navy",
+          "sku": "BB550STG",
+          "colors": ["#f4f4f2", "#1e2f5a", "#cfcfcf"]
+        },
+        {
+          "vid": "nb550_b",
+          "nick": "Grey Gum",
+          "sku": "BB550ESC",
+          "colors": ["#f3f3f1", "#8a8c90", "#a9733f"]
+        },
+        {
+          "vid": "nb550_d",
+          "nick": "Cream Green",
+          "sku": "BB550CPE",
+          "colors": ["#efe8d8", "#1f4d3a", "#cfcfcf"]
+        }
+      ],
+      "tint": ["#d6e0f6", "#eceef2", "#e4e9f5"],
+      "brand": "New Balance",
+      "tag": "Mais vendido",
+      "name": "New Balance 550",
+      "nick": "White Navy",
+      "sku": "BB550STG",
+      "price": 899,
+      "colors": ["#f4f4f2", "#1e2f5a", "#cfcfcf"],
+      "desc": "O tênis de basquete dos anos 80 que voltou para ficar: couro branco, detalhes em azul-marinho e camurça cinza."
+    },
+    {
+      "id": "nb1906",
+      "variants": [
+        {
+          "vid": "nb1906",
+          "nick": "Cordura Black",
+          "sku": "U19061OP",
+          "colors": ["#0e0e0e", "#3a3a3a"]
+        },
+        {
+          "vid": "nb1906_c",
+          "nick": "Steel Grey",
+          "sku": "U19064W2",
+          "colors": ["#7d8086", "#151515", "#e9e9ea"]
+        },
+        {
+          "vid": "nb1906_d",
+          "nick": "Silver Sky",
+          "sku": "U19065IC",
+          "colors": ["#d9dcdf", "#8fb3d9", "#f4f4f4"]
+        }
+      ],
+      "tint": ["#d4d6dd", "#c9ced9", "#e6e7eb"],
+      "brand": "New Balance",
+      "tag": "Performance",
+      "name": "New Balance 1906R",
+      "nick": "Cordura Black",
+      "sku": "U19061OP",
+      "price": 1199,
+      "colors": ["#0e0e0e", "#3a3a3a"],
+      "desc": "Tecnologia de corrida dos anos 2000 com cabedal em Cordura resistente e amortecimento N-ergy. Tudo em preto."
+    }
+  ]
+}
