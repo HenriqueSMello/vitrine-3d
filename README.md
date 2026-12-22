@@ -29,7 +29,7 @@ Por isso **todos os caminhos do site são relativos**, sem barra inicial e sem `
 use `urlLoja('provador.html', { p: 'nb550' })`, que funciona nos dois modos.
 
 Ids reservados, que não podem ser nome de loja: `img`, `vendor`, `models`, `models3d`, `lojas`, `deploy`, `tools`, `api`,
-`admin`, `privacidade` (constante `RESERVADOS` em `loja.js`; mantenha a configuração do servidor igual a ela).
+`admin`, `privacidade`, `vitrine-3d` (constante `RESERVADOS` em `loja.js`; mantenha a configuração do servidor igual a ela).
 
 ## Criar uma loja
 

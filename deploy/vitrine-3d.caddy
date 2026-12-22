@@ -30,14 +30,14 @@ vitrine3d.app {
 		# Os reservados têm de ser iguais aos de loja.js (deploy.sh confere). Loja inexistente não casa aqui e acaba em 404.
 		@loja_sem_barra {
 			path_regexp ^/[a-z0-9-]+$
-			not path /img /vendor /models /models3d /lojas /deploy /tools /api /admin /privacidade
+			not path /img /vendor /models /models3d /lojas /deploy /tools /api /admin /privacidade /vitrine-3d
 			file /lojas/{path.0}/loja.json
 		}
 		redir @loja_sem_barra {path}/{?query}
 
 		@loja {
 			path_regexp ^/[a-z0-9-]+/
-			not path /img/* /vendor/* /models/* /models3d/* /lojas/* /deploy/* /tools/* /api/* /admin/* /privacidade/*
+			not path /img/* /vendor/* /models/* /models3d/* /lojas/* /deploy/* /tools/* /api/* /admin/* /privacidade/* /vitrine-3d/*
 			file /lojas/{path.0}/loja.json
 		}
 		uri @loja strip_prefix /{path.0}

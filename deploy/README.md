@@ -62,7 +62,7 @@ sudo journalctl -u caddy -n 50                             # erros de certificad
 Não precisa mexer em DNS, certificado nem Caddy.
 
 1. Escolha o nome do endereço: só `a-z`, `0-9` e hífen. Não pode ser `img`, `vendor`, `models`, `models3d`, `lojas`,
-   `deploy`, `tools`, `api`, `admin` nem `privacidade` (o `deploy.sh` recusa).
+   `deploy`, `tools`, `api`, `admin`, `privacidade` nem `vitrine-3d` (o `deploy.sh` recusa).
    Essa lista se repete em `loja.js`, `deploy.sh` e `vitrine-3d.caddy`; o `deploy.sh` não publica se divergirem.
 2. Crie `lojas/<loja>/loja.json`, partindo de `lojas/demo/loja.json`.
 3. Coloque as fotos em `img/` e os modelos em `models3d/`, com nomes que ainda não existam.

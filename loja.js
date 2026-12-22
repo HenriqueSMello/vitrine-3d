@@ -5,8 +5,9 @@
 // Em produção cada loja fica num caminho: https://vitrine3d.app/<loja>/. O servidor remove esse prefixo
 // antes de procurar o arquivo; por isso todos os caminhos do site são relativos (sem "/" inicial).
 // Primeiros segmentos que nunca são loja: pastas do site e nomes guardados para uso futuro.
+// "vitrine-3d" é a pasta do site no GitHub Pages.
 // Não crie lojas com estes ids ("demo" é uma loja normal).
-export const RESERVADOS = ['img', 'vendor', 'models', 'models3d', 'lojas', 'deploy', 'tools', 'api', 'admin', 'privacidade'];
+export const RESERVADOS = ['img', 'vendor', 'models', 'models3d', 'lojas', 'deploy', 'tools', 'api', 'admin', 'privacidade', 'vitrine-3d'];
 const ID_LOJA = /^[a-z0-9-]+$/;
 const LOJA_PADRAO = 'demo';
 const COR_PADRAO = '#0071e3';

@@ -15,7 +15,7 @@ FORA=(README.md AGENTS.md KIT-DE-VENDA.md PESQUISA-CONCORRENTES.md tools deploy)
 
 # Caminhos do próprio site: nunca podem ser nome de loja. A lista se repete em loja.js e, duas vezes,
 # em vitrine-3d.caddy; o script confere se são todas iguais.
-RESERVADOS=(img vendor models models3d lojas deploy tools api admin privacidade)
+RESERVADOS=(img vendor models models3d lojas deploy tools api admin privacidade vitrine-3d)
 
 publicar=0
 for arg in "$@"; do
