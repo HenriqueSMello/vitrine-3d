@@ -6,14 +6,14 @@ Atualizado em **24/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 
 ## Feito
 - Catálogo por loja, ficha, provador pela câmera e pedido pelo WhatsApp.
-- PR 3: ficha por teclado, plano B quando o modelo 3D falha, comando `tools/loja.mjs` para criar e validar lojas, 15 testes no navegador.
+- O provador avisa que a prova é visual e a numeração se confirma com a loja.
+- PR 3, publicado em 24/12: ficha por teclado, plano B quando o modelo 3D falha, comando `tools/loja.mjs` para criar e validar lojas, 15 testes no navegador.
 - Corrigido em 24/12: ao rolar até as cores, o modelo 3D nunca carregava.
 
 ## O que fazer, e como
-1. **Avisar na tela do provador que a prova não garante numeração.** Texto curto e fixo em `provador.html`, perto do tamanho. Critério: visível em 390 px sem cobrir o pé; teste no navegador.
-2. **Guia de fotos para o lojista.** Uma página ou PDF com as 4 fotos obrigatórias e as 2 opcionais, tirado da seção "Criar uma loja" do README.
-3. **Loja piloto com fotos próprias.** `node tools/loja.mjs criar <id> "<Nome>"`, fotos com fundo transparente, `validar` sem erro. Depende das fotos.
-4. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
+1. **Guia de fotos para o lojista.** Uma página ou PDF com as 4 fotos obrigatórias e as 2 opcionais, tirado da seção "Criar uma loja" do README.
+2. **Loja piloto com fotos próprias.** `node tools/loja.mjs criar <id> "<Nome>"`, fotos com fundo transparente, `validar` sem erro. Depende das fotos.
+3. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
 
 ## Depende do Henrique
 - Testar a câmera em iPhone e Android com pés reais: é o que destrava a venda.

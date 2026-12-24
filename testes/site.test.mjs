@@ -223,6 +223,9 @@ test('provador com câmera (simulada): abre, troca de cor, tira foto e só usa o
   await terminou(p);
   assert.ok(await p.locator('#loading.off').count(), await p.innerText('#loading'));
   assert.match(await p.innerText('#name'), /White Royal · tam\. 39/);
+  assert.match(await p.innerText('#name'), /Confirme a numeração com a loja/);
+  assert.ok(await p.evaluate(() => document.querySelector('#name').getBoundingClientRect().bottom <= document.querySelector('#car').getBoundingClientRect().top), 'o aviso encosta nas bolinhas de cor');
+  if (process.env.FOTO) await p.screenshot({ path: process.env.FOTO });
   assert.deepEqual(await semNome(p), []);
   await p.locator('#car button').nth(2).focus();
   await p.keyboard.press('Enter');
