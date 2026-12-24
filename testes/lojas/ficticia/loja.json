@@ -1,0 +1,23 @@
+{
+  "nome": "Aurora Teste",
+  "logo": null,
+  "cores": { "principal": "#ffd400", "degrade": ["#ffd400", "#ff7a00"] },
+  "whatsapp": "55 (51) 90000-0000",
+  "parcelamento": "em até 3x (texto de teste)",
+  "rodape": "Loja fictícia, usada só nos testes automatizados.",
+  "produtos": [
+    {
+      "id": "runner-teste", "name": "Runner Teste", "brand": "Fictícia", "tag": "Teste", "price": 123.45,
+      "desc": "Produto que não existe.", "tint": ["#fff3c4", "#ffe0c2", "#fff9e6"],
+      "variants": [
+        { "vid": "dunk", "nick": "Marrom", "sku": "TST-1", "colors": ["#6b4a33"] },
+        { "vid": "dunk_b", "nick": "Azul & branco", "sku": "TST-2", "colors": ["#2a4b9b"] }
+      ]
+    },
+    {
+      "id": "casual-teste", "name": "Casual Teste", "brand": "Outra", "price": 50,
+      "variants": [{ "vid": "nb550", "nick": "Marinho", "sku": "TST-3", "modelo3d": { "espaco": "models3d/nao-existe.glb", "pe": "models3d/nao-existe.glb" } }]
+    },
+    { "id": "sem-preco", "name": "Ignorado", "price": "99,90", "variants": [{ "vid": "aj1" }] }
+  ]
+}

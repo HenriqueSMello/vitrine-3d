@@ -7,7 +7,6 @@
 <meta name="robots" content="noindex">
 <title>Catálogo de tênis</title>
 <link href="vendor/inter-5.3.2/inter.css" rel="stylesheet">
-<script type="module" src="vendor/model-viewer-4.0.0/model-viewer.min.js"></script>
 <style>
 :root{
   --bg:#fbfbfd; --ink:#1d1d1f; --mute:#6e6e73; --soft:#f5f5f7; --line:#d2d2d7;
@@ -23,6 +22,9 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;-webki
 *{-webkit-tap-highlight-color:transparent}
 .btn:active,.chip:active,.ar:active,.add:active,.sizes button:active{transform:scale(.97)}
 a{color:var(--cor);text-decoration:none}
+:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+#panel:focus{outline:0}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-bg i,.hero-slide .fl{animation:none!important}}
 
 /* nav */
 .nav{position:sticky;top:0;z-index:40;height:52px;display:flex;align-items:center;justify-content:space-between;
@@ -119,6 +121,7 @@ h2 small{display:block;color:var(--mute);font-weight:600}
 .card:active{transform:scale(.975);transition-duration:.15s}
 .card .tag{font-size:12px;font-weight:600;color:#bf4800;letter-spacing:.02em;text-transform:uppercase}
 .card h3{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:6px}
+.card h3 a{color:inherit;outline:0}.card:has(a:focus-visible){outline:3px solid var(--cor);outline-offset:3px}
 .card p{color:var(--mute);font-size:15px;margin-top:4px}
 .card .shot{height:200px;margin:16px -8px 6px;position:relative}
 .shot-vp{position:absolute;inset:0;overflow:hidden}
@@ -270,8 +273,8 @@ model-viewer[ar-status="session-started"],model-viewer[ar-status="object-placed"
 <section id="catalogo">
   <div class="sec-head">
     <h2><small>Catálogo</small>Escolha o seu par.</h2>
-    <div class="tools"><div class="chips" id="chips"></div>
-      <div class="lay" id="lay" role="radiogroup" aria-label="Visualização">
+    <div class="tools"><div class="chips" id="chips" role="group" aria-label="Filtrar por marca"></div>
+      <div class="lay" id="lay" role="group" aria-label="Tênis por linha">
         <button data-c="1" aria-label="1 por linha"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5"/></svg></button>
         <button data-c="2" aria-label="2 por linha"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="5.2" height="5.2" rx="1.3"/><rect x="8.8" y="2" width="5.2" height="5.2" rx="1.3"/><rect x="2" y="8.8" width="5.2" height="5.2" rx="1.3"/><rect x="8.8" y="8.8" width="5.2" height="5.2" rx="1.3"/></svg></button>
         <button data-c="4" aria-label="4 por linha"><svg viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="2.6" height="2.6" rx=".7"/><rect x="4.9" y="1.5" width="2.6" height="2.6" rx=".7"/><rect x="8.3" y="1.5" width="2.6" height="2.6" rx=".7"/><rect x="11.7" y="1.5" width="2.6" height="2.6" rx=".7"/><rect x="1.5" y="4.9" width="2.6" height="2.6" rx=".7"/><rect x="4.9" y="4.9" width="2.6" height="2.6" rx=".7"/><rect x="8.3" y="4.9" width="2.6" height="2.6" rx=".7"/><rect x="11.7" y="4.9" width="2.6" height="2.6" rx=".7"/><rect x="1.5" y="8.3" width="2.6" height="2.6" rx=".7"/><rect x="4.9" y="8.3" width="2.6" height="2.6" rx=".7"/><rect x="8.3" y="8.3" width="2.6" height="2.6" rx=".7"/><rect x="11.7" y="8.3" width="2.6" height="2.6" rx=".7"/><rect x="1.5" y="11.7" width="2.6" height="2.6" rx=".7"/><rect x="4.9" y="11.7" width="2.6" height="2.6" rx=".7"/><rect x="8.3" y="11.7" width="2.6" height="2.6" rx=".7"/><rect x="11.7" y="11.7" width="2.6" height="2.6" rx=".7"/></svg></button>
@@ -298,11 +301,12 @@ model-viewer[ar-status="session-started"],model-viewer[ar-status="object-placed"
 </div>
 
 <div class="sheet" id="sheet">
-  <div class="panel">
+  <div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pName" tabindex="-1">
     <div class="viewer">
       <div class="grab" id="grab"></div>
       <button class="close" id="close" aria-label="Fechar">×</button>
-      <model-viewer id="mv" camera-controls touch-action="pan-y" field-of-view="28deg"
+      <!-- eager: no padrão, o modelo não carrega quando a pessoa rola a ficha até as cores e este elemento sai da tela -->
+      <model-viewer id="mv" inert loading="eager" field-of-view="28deg"
         shadow-intensity="1.1" shadow-softness=".9" exposure="1.05" environment-image="neutral"
         camera-orbit="-28deg 74deg auto" min-camera-orbit="auto 10deg auto" max-camera-orbit="auto 100deg auto"
         interaction-prompt="none" ar ar-modes="webxr quick-look scene-viewer" ar-placement="floor" ar-scale="fixed">
@@ -315,11 +319,11 @@ model-viewer[ar-status="session-started"],model-viewer[ar-status="object-placed"
       <h3 id="pName"></h3>
       <div class="sku" id="pSku"></div>
       <div class="label" id="pColorLbl">Cor</div>
-      <div class="vars" id="vars"></div>
+      <div class="vars" id="vars" role="group" aria-label="Cor"></div>
       <div class="price" id="pPrice"></div>
       <p class="desc" id="pDesc"></p>
       <div class="label">Tamanho (BR)</div>
-      <div class="sizes" id="sizes"></div>
+      <div class="sizes" id="sizes" role="group" aria-label="Tamanho (BR)"></div>
       <button class="tryfoot" id="footBtn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 15c3 0 4-1 5-3l2-5 3 1c1 2 2 4 5 5 2 .6 3 1.5 3 3v2H3v-3Z"/><path d="M3 18h18"/></svg>
         Provar no pé
@@ -330,27 +334,26 @@ model-viewer[ar-status="session-started"],model-viewer[ar-status="object-placed"
       </button>
       <button class="add" id="buyBtn">Comprar no WhatsApp</button>
       <p class="note" id="buyNote" hidden>Esta loja ainda não cadastrou um número de WhatsApp para pedidos.</p>
-      <p class="note" id="arNote"></p>
+      <p class="note" id="arNote" role="status"></p>
     </div>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script type="module">
 import { generateModel } from './gen3d.js';
 import { lengthM, REF_BR } from './dims.js';
 import { Swiper, FreeStrip, dragToClose, haptic } from './swipe.js';
-import { carregarLoja, urlLoja, esc } from './loja.js';
+import { carregarLoja, urlLoja, esc, corDoTexto } from './loja.js';
 const img = (v, k) => `img/${v.vid}_${k}.webp`;
 const variantOf = (p, i = 0) => ({ ...p, ...p.variants[i], vi: i });   // produto + cor escolhida
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const $ = (s) => document.querySelector(s);
 const contar = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-// texto branco ou preto sobre a cor da loja, o que contrastar mais
-function corDoTexto(hex) {
-  const [r, g, b] = [1, 3, 5].map((k) => { const c = parseInt(hex.slice(k, k + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#1d1d1f' : '#fff';
-}
+const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// quase 1 MB: só é baixado quando alguém abre um tênis, para o catálogo aparecer logo
+let visualizador = null;
+const carregarVisualizador = () => (visualizador ??= import('./vendor/model-viewer-4.0.0/model-viewer.min.js').catch((e) => { visualizador = null; throw e; }));
 
 function aplicarMarca(loja) {
   document.title = loja.nome;
@@ -405,12 +408,14 @@ function iniciar(loja) {
   function setMeta(i) {
     if (i === metaIdx) return; metaIdx = i;
     const p = PRODUCTS[i];
-    meta.firstElementChild.innerHTML = `<b>${esc(p.name)} “${esc(p.nick)}”</b><span>${brl(p.price)} · <a data-open="${p.id}">Ver detalhes ›</a></span>`;
+    meta.firstElementChild.innerHTML = `<b>${esc(p.name)} “${esc(p.nick)}”</b><span>${brl(p.price)} · <a href="#${p.id}" data-open="${p.id}">Ver detalhes ›</a></span>`;
   }
-  meta.onclick = (e) => { const id = e.target.dataset?.open; if (id) open(PRODUCTS.find((p) => p.id === id)); };
+  meta.onclick = (e) => { const id = e.target.dataset?.open; if (id) { e.preventDefault(); open(PRODUCTS.find((p) => p.id === id)); } };
+  // com o link em foco a faixa para: senão a legenda trocaria e o foco se perderia
+  meta.addEventListener('focusin', () => { strip.paused = true; }); meta.addEventListener('focusout', () => { strip.paused = !!cur; });
   const strip = new FreeStrip(car, slides, {
     slideWidth: (W) => W < 600 ? W * 0.74 : Math.min(W * 0.42, 560),
-    drift: 0.08,
+    drift: semMovimento ? 0 : 0.08,
     onFrame(pos, items, sw) {
       car.style.setProperty('--sw', sw + 'px');
       items.forEach((el) => {
@@ -446,8 +451,8 @@ function iniciar(loja) {
   const brands = ['Todos', ...new Set(PRODUCTS.map((p) => p.brand))];
   let filter = 'Todos';
   brands.forEach((b) => {
-    const c = document.createElement('button'); c.className = 'chip' + (b === filter ? ' on' : ''); c.textContent = b;
-    c.onclick = () => { filter = b; document.querySelectorAll('.chip').forEach((x) => x.classList.toggle('on', x === c)); render(); };
+    const c = document.createElement('button'); c.className = 'chip' + (b === filter ? ' on' : ''); c.textContent = b; c.setAttribute('aria-pressed', b === filter);
+    c.onclick = () => { filter = b; document.querySelectorAll('.chip').forEach((x) => { x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); }); render(); };
     $('#chips').append(c);
   });
   let cardSwipers = [];
@@ -456,14 +461,14 @@ function iniciar(loja) {
     PRODUCTS.filter((p) => filter === 'Todos' || p.brand === filter).forEach((p) => {
       const el = document.createElement('article'); el.className = 'card';
       el.innerHTML = `<div class="swatch">${p.variants.map((v) => `<i style="background:${/^#f/i.test(v.colors[0]) ? v.colors[1] ?? v.colors[0] : v.colors[0]}"></i>`).join('')}</div>
-        <div class="tag">${esc(p.tag)}</div><h3>${esc(p.name)}</h3><p class="cnick">${contar(p.variants.length, 'cor', 'cores')}</p>
+        <div class="tag">${esc(p.tag)}</div><h3><a href="#${p.id}">${esc(p.name)}</a></h3><p class="cnick">${contar(p.variants.length, 'cor', 'cores')}</p>
         <div class="shot"><div class="shot-vp"><div class="shot-track">${p.variants.map((v) => `<div><img src="${img(v, 'lat')}" alt="${esc(`${p.name} ${v.nick}`)}" loading="lazy"></div>`).join('')}</div></div></div>
         <div class="cdots">${p.variants.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
         <div class="row"><span class="price">${brl(p.price)}</span>
         <span class="badge3d"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>Ver no seu espaço</span></div>`;
       let pd = null;
       el.addEventListener('pointerdown', (e) => { pd = [e.clientX, e.clientY]; });
-      el.onclick = (e) => { if (pd && Math.hypot(e.clientX - pd[0], e.clientY - pd[1]) > 8) return; open(p, sw.index); };
+      el.onclick = (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (e.detail && pd && Math.hypot(e.clientX - pd[0], e.clientY - pd[1]) > 8) return; open(p, sw.index); };
       $('#grid').append(el);
       // arrastar a foto troca a cor (só nos mosaicos 1 e 4 por linha)
       const dotsEl = [...el.querySelectorAll('.cdots i')], nickEl = el.querySelector('.cnick');
@@ -485,7 +490,7 @@ function iniciar(loja) {
     const before = animate ? cards.map((el) => el.getBoundingClientRect()) : null;
     cols = c; grid.dataset.cols = c; grid.style.setProperty('--cols', c);
     if (c === '2') cardSwipers.forEach((s) => s.goTo(0));
-    layBtns.forEach((b) => b.classList.toggle('on', b.dataset.c === c));
+    layBtns.forEach((b) => { b.classList.toggle('on', b.dataset.c === c); b.setAttribute('aria-pressed', b.dataset.c === c); });
     $('#lay').style.setProperty('--li', LEVELS.indexOf(c));
     try { localStorage.setItem('v3d-cols', c); } catch {}
     if (!animate) return;
@@ -520,16 +525,19 @@ function iniciar(loja) {
   /* produto */
   const mv = $('#mv'); let cur = null, size = null;
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200); }
-  let modelReady = false, modelError = false;
+  let modelReady = false, modelError = false, origem = null, fechando = 0;
 
   async function open(p, vi = 0) {
+    clearTimeout(fechando);   // reabriu durante a animação de fechar: não esconder a ficha nova
+    if (!cur) origem = document.activeElement;
+    carregarVisualizador().catch(() => {});   // adianta; a falha é tratada em showVariant
     cur = p; size = null;
     $('#pTag').textContent = p.tag; $('#pPrice').textContent = [brl(p.price), loja.parcelamento].filter(Boolean).join('  ·  ');
     $('#pDesc').textContent = p.desc;
     $('#sizes').innerHTML = '';
     [36,37,38,39,40,41,42,43].forEach((s) => {
-      const b = document.createElement('button'); b.textContent = s;
-      b.onclick = () => { size = s; haptic(); applyScale(); document.querySelectorAll('#sizes button').forEach((x) => x.classList.toggle('on', x === b)); };
+      const b = document.createElement('button'); b.textContent = s; b.setAttribute('aria-pressed', false);
+      b.onclick = () => { size = s; haptic(); applyScale(); document.querySelectorAll('#sizes button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
       $('#sizes').append(b);
     });
     $('#vars').innerHTML = p.variants.map((v, i) => `<button data-i="${i}" aria-label="${esc(v.nick)}"><img src="${img(v, 'lat')}" alt=""></button>`).join('');
@@ -537,43 +545,61 @@ function iniciar(loja) {
     const sh = $('#sheet'); sh.classList.remove('closing'); sh.style.backgroundColor = ''; $('.panel').style.transform = ''; $('.panel').style.transition = '';
     sh.classList.add('on'); document.body.style.overflow = 'hidden'; strip.paused = true; $('.panel').scrollTop = 0;
     if (location.hash !== '#' + p.id) history.replaceState(null, '', '#' + p.id);
+    $('#site').inert = true; $('#panel').focus({ preventScroll: true });
     showVariant(vi);
   }
-  let curV = null;
+  let curV = null, daLoja = false;   // daLoja: o modelo aberto é o GLB da loja, não o gerado
   // escala real no AR: GLB real está em BR 41; o gerado no navegador mede 30 cm
   function applyScale() {
     if (!curV) return;
-    const base = curV.modelo3d?.espaco ? lengthM(cur.id, REF_BR) : 0.30;
+    const base = daLoja ? lengthM(cur.id, REF_BR) : 0.30;
     const k = (lengthM(cur.id, size || REF_BR) / base).toFixed(4);
-    mv.scale = `${k} ${k} ${k}`;
+    mv.setAttribute('scale', `${k} ${k} ${k}`);
   }
   async function showVariant(i) {
     const p = cur, v = variantOf(p, i); curV = v;
     $('#pName').textContent = `${p.name} “${v.nick}”`;
+    mv.alt = `Modelo 3D do ${p.name} ${v.nick}`;
     $('#pSku').textContent = [p.brand, v.sku].filter(Boolean).join(' · ');
     $('#pColorLbl').innerHTML = `Cor <span>· ${esc(v.nick)} (${contar(p.variants.length, 'opção', 'opções')})</span>`;
-    $('#vars').querySelectorAll('button').forEach((b, k) => b.classList.toggle('on', k === i));
-    const shots = ['lat', 'med', '04', '03'];
-    $('#photos').innerHTML = `<div class="ph-car" id="phCar"><div class="ph-track" id="phTrack">${shots.map((k) => `<div><img src="${img(v, k)}" alt="${esc(p.name)}"></div>`).join('')}</div></div>
-      <div class="ph-thumbs">${shots.map((k, j) => `<button class="${j ? '' : 'on'}" data-i="${j}"><img src="${img(v, k)}" alt=""></button>`).join('')}</div>`;
+    $('#vars').querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
+    const shots = ['lat', 'med', '04', '03'], angulos = ['lado externo', 'lado interno', 'outro ângulo', 'mais um ângulo'];
+    $('#photos').innerHTML = `<div class="ph-car" id="phCar"><div class="ph-track" id="phTrack">${shots.map((k, j) => `<div><img src="${img(v, k)}" alt="${esc(`${p.name} ${v.nick}, ${angulos[j]}`)}"></div>`).join('')}</div></div>
+      <div class="ph-thumbs">${shots.map((k, j) => `<button class="${j ? '' : 'on'}" data-i="${j}" aria-label="Ver foto: ${angulos[j]}" aria-pressed="${!j}"><img src="${img(v, k)}" alt=""></button>`).join('')}</div>`;
     $('#photos').animate([{ opacity: .3 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
     const thumbs = [...document.querySelectorAll('.ph-thumbs button')];
-    const ph = new Swiper($('#phCar'), $('#phTrack'), { onChange: (k) => thumbs.forEach((x, j) => x.classList.toggle('on', j === k)) });
+    const ph = new Swiper($('#phCar'), $('#phTrack'), { onChange: (k) => thumbs.forEach((x, j) => { x.classList.toggle('on', j === k); x.setAttribute('aria-pressed', j === k); }) });
     thumbs.forEach((b) => b.onclick = () => ph.goTo(+b.dataset.i));
-    modelReady = modelError = false;
+    modelReady = modelError = false; $('#arNote').textContent = '';
     $('#photos').classList.add('on');
     // modelo 3D gerado em segundo plano, usado só no AR ("Ver no seu espaço")
     mv.removeAttribute('src');
     await new Promise((r) => setTimeout(r, 350));
     if (curV !== v) return;
-    let url;
-    try { url = v.modelo3d?.espaco || await generateModel(img(v, 'lat'), img(v, 'med')); }
-    catch (e) { console.error(e); if (curV === v) modelError = true; return; }
-    if (curV !== v) return;
-    applyScale();
-    mv.addEventListener('load', () => { if (curV !== v) return; modelReady = true; updateArNote(); }, { once: true });
-    mv.src = url;
-    mv.cameraOrbit = '-28deg 74deg auto'; mv.jumpCameraToGoal?.();
+    // o GLB da loja, se houver; se ele falhar, o gerado das fotos
+    for (const pronto of v.modelo3d?.espaco ? [true, false] : [false]) {
+      try {
+        await carregarVisualizador();
+        const url = pronto ? v.modelo3d.espaco : await generateModel(img(v, 'lat'), img(v, 'med'));
+        if (curV !== v) return;
+        daLoja = pronto; applyScale();
+        await abrirModelo(url);
+        if (curV !== v) return;
+        modelReady = true; updateArNote();
+        return;
+      } catch (e) { console.warn('modelo 3D:', e); if (curV !== v) return; }
+    }
+    modelError = true;
+    $('#arNote').textContent = 'Não foi possível preparar o modelo 3D deste tênis. As fotos e o pedido continuam funcionando.';
+  }
+  function abrirModelo(url) {
+    return new Promise((ok, falhou) => {
+      const fim = new AbortController(), opts = { signal: fim.signal };
+      mv.addEventListener('load', () => { fim.abort(); ok(); }, opts);
+      mv.addEventListener('error', (e) => { fim.abort(); falhou(new Error(`não abriu ${url} (${e.detail?.type ?? 'erro'})`)); }, opts);
+      mv.src = url;
+      mv.cameraOrbit = '-28deg 74deg auto'; mv.jumpCameraToGoal?.();
+    });
   }
   function updateArNote() {
     const ok = mv.canActivateAR;
@@ -583,8 +609,10 @@ function iniciar(loja) {
   }
   function close() {
     const sh = $('#sheet'); if (!sh.classList.contains('on') || sh.classList.contains('closing')) return;
-    sh.classList.add('closing'); cur = curV = null; strip.paused = false; history.replaceState(null, '', location.pathname + location.search);
-    setTimeout(() => { sh.classList.remove('on', 'closing'); sh.style.backgroundColor = ''; $('.panel').style.transform = ''; $('.panel').style.transition = ''; document.body.style.overflow = ''; }, 380);
+    sh.classList.add('closing'); $('#site').inert = false; strip.paused = false;
+    (origem?.isConnected && origem !== document.body ? origem : document.querySelector(`#grid a[href="#${cur.id}"]`))?.focus({ preventScroll: true });
+    cur = curV = origem = null; history.replaceState(null, '', location.pathname + location.search);
+    fechando = setTimeout(() => { sh.classList.remove('on', 'closing'); sh.style.backgroundColor = ''; $('.panel').style.transform = ''; $('.panel').style.transition = ''; document.body.style.overflow = ''; }, 380);
   }
   dragToClose($('#grab'), $('.panel'), $('#sheet'), close);
   $('#close').onclick = close;
@@ -598,7 +626,7 @@ function iniciar(loja) {
     }
     if (curV !== v) return;   // fechou a ficha ou trocou de cor enquanto preparava
     if (modelError) { toast('Não foi possível preparar o modelo 3D deste tênis'); return; }
-    if (mv.canActivateAR) mv.activateAR();
+    if (mv.canActivateAR) { mv.inert = false; mv.activateAR(); }   // inerte fora do AR: é invisível e não pode receber foco
     else toast('Abra no celular para ver o tênis no seu espaço 📱');
   };
   /* provador no pé (página própria) */
@@ -621,10 +649,11 @@ function iniciar(loja) {
     ].filter(Boolean).join('\n');
     window.open(`https://wa.me/${loja.whatsapp}?text=${encodeURIComponent(pedido)}`, '_blank', 'noopener');
   };
-  mv.addEventListener('error', () => { if (curV) modelError = true; });
-  mv.addEventListener('ar-status', (e) => { if (e.detail.status === 'failed') toast('Não foi possível abrir o AR neste aparelho'); });
+  mv.addEventListener('ar-status', (e) => { if (['not-presenting', 'failed'].includes(e.detail.status)) mv.inert = true; if (e.detail.status === 'failed') toast('Não foi possível abrir o AR neste aparelho'); });
 
-  const deep = PRODUCTS.find((p) => '#' + p.id === location.hash);
+  const doEndereco = () => PRODUCTS.find((p) => '#' + p.id === location.hash);
+  addEventListener('hashchange', () => { const p = doEndereco(); if (p && p !== cur) open(p); });   // link de outro tênis com a loja já aberta
+  const deep = doEndereco();
   if (deep) open(deep);
   else if (['#catalogo', '#como'].includes(location.hash)) $(location.hash).scrollIntoView();   // o conteúdo estava oculto
 }

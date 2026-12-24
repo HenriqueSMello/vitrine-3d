@@ -1,0 +1,21 @@
+{
+  "nome": "<img src=x onerror=window.__xss=1><script>window.__xss=1</script>",
+  "logo": "javascript:window.__xss=1",
+  "cores": { "principal": "red;}</style><script>window.__xss=1</script>", "degrade": ["\"><svg onload=window.__xss=1>", "url(javascript:1)"] },
+  "whatsapp": "javascript:window.__xss=1",
+  "parcelamento": "<img src=x onerror=window.__xss=1>",
+  "rodape": "<img src=x onerror=window.__xss=1>",
+  "produtos": [
+    {
+      "id": "alvo", "name": "\"><img src=x onerror=window.__xss=1>", "brand": "<img src=x onerror=window.__xss=1>",
+      "tag": "<img src=x onerror=window.__xss=1>", "price": 1, "desc": "<img src=x onerror=window.__xss=1>",
+      "tint": ["\"><script>window.__xss=1</script>", "#ffffff", "#ffffff"],
+      "variants": [
+        { "vid": "aj1", "nick": "\" onmouseover=window.__xss=1 x=\"<img src=x onerror=window.__xss=1>", "sku": "<img src=x onerror=window.__xss=1>",
+          "colors": ["\"><img src=x onerror=window.__xss=1>"], "modelo3d": { "espaco": "https://exemplo.invalid/x.glb", "pe": "../../x.glb" } },
+        { "vid": "\"><img src=x onerror=window.__xss=1>", "nick": "cor com vid malicioso" }
+      ]
+    },
+    { "id": "\"><img src=x onerror=window.__xss=1>", "name": "id malicioso", "price": 1, "variants": [{ "vid": "aj1" }] }
+  ]
+}

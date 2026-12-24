@@ -20,6 +20,10 @@ a:hover{background:#0077ed}
 <body>
   <h1>Não encontramos esta página</h1>
   <p>Confira se o endereço está certo ou peça o link novamente à loja que o enviou.</p>
-  <a href="/">Ver a loja de demonstração</a>
+  <a id="inicio" href="/">Ver a loja de demonstração</a>
+  <script>
+  // no GitHub Pages o site fica em /vitrine-3d/, e "/" sairia dele
+  if (/^\/vitrine-3d(\/|$)/.test(location.pathname)) document.getElementById('inicio').href = '/vitrine-3d/';
+  </script>
 </body>
 </html>
