@@ -40,6 +40,6 @@ node --test testes/site.test.mjs
 4. Teste de verdade: suíte e, se tiver tela, navegador em 390 px e computador, olhando as capturas.
 5. Commit e push a cada etapa que funcione. Abra o PR cedo, em rascunho, com "Personas" e "Como continuar".
 6. O QA é sempre outro agente, que não escreveu o código. REPROVADO volta para o Dev. Só com APROVADO, mescle.
-7. Ao concluir, atualize este arquivo no mesmo PR: tire o item da fila, some em "Feito" e ajuste "Em andamento". Atualize também a tabela do `HANDOFF.md`.
+7. Ao concluir, atualize este arquivo no mesmo PR: tire o item da fila, some em "Feito". Atualize também a tabela do `HANDOFF.md`.
 
 **Só o Henrique:** gastar dinheiro, criar ou digitar credenciais, apagar dados, falar com clientes.

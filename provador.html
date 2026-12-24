@@ -34,6 +34,8 @@ canvas{position:fixed;inset:0;width:100vw;height:100vh}
 .hint{position:fixed;z-index:5;left:50%;top:84px;transform:translateX(-50%);width:min(88%,380px);text-align:center;font-size:14px;line-height:1.45;
   background:rgba(0,0,0,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:12px 16px;border-radius:16px;transition:opacity .5s}
 .name{position:fixed;z-index:5;left:0;right:0;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 104px);text-align:center;font-size:15px;font-weight:600;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.name{width:fit-content;max-width:92%;margin:auto;padding:7px 14px;border-radius:14px;background:rgba(0,0,0,.42)}
+.name:empty{display:none}
 .name span{display:block;font-size:12px;font-weight:500;opacity:.85}
 .bottom{position:fixed;z-index:5;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));height:92px}
 .car{position:absolute;inset:0;display:flex;align-items:center;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 calc(50% - 38px);scrollbar-width:none}
