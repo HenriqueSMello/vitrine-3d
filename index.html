@@ -23,6 +23,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;-webki
 .btn:active,.chip:active,.ar:active,.add:active,.sizes button:active{transform:scale(.97)}
 a{color:var(--cor);text-decoration:none}
 :focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+#panel:focus{outline:0}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hero-bg i,.hero-slide .fl{animation:none!important}}
 
 /* nav */
@@ -333,7 +334,7 @@ model-viewer[ar-status="session-started"],model-viewer[ar-status="object-placed"
       </button>
       <button class="add" id="buyBtn">Comprar no WhatsApp</button>
       <p class="note" id="buyNote" hidden>Esta loja ainda não cadastrou um número de WhatsApp para pedidos.</p>
-      <p class="note" id="arNote"></p>
+      <p class="note" id="arNote" role="status"></p>
     </div>
   </div>
 </div>
@@ -524,9 +525,10 @@ function iniciar(loja) {
   /* produto */
   const mv = $('#mv'); let cur = null, size = null;
   function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2200); }
-  let modelReady = false, modelError = false, origem = null;
+  let modelReady = false, modelError = false, origem = null, fechando = 0;
 
   async function open(p, vi = 0) {
+    clearTimeout(fechando);   // reabriu durante a animação de fechar: não esconder a ficha nova
     if (!cur) origem = document.activeElement;
     carregarVisualizador().catch(() => {});   // adianta; a falha é tratada em showVariant
     cur = p; size = null;
@@ -557,6 +559,7 @@ function iniciar(loja) {
   async function showVariant(i) {
     const p = cur, v = variantOf(p, i); curV = v;
     $('#pName').textContent = `${p.name} “${v.nick}”`;
+    mv.alt = `Modelo 3D do ${p.name} ${v.nick}`;
     $('#pSku').textContent = [p.brand, v.sku].filter(Boolean).join(' · ');
     $('#pColorLbl').innerHTML = `Cor <span>· ${esc(v.nick)} (${contar(p.variants.length, 'opção', 'opções')})</span>`;
     $('#vars').querySelectorAll('button').forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
@@ -609,7 +612,7 @@ function iniciar(loja) {
     sh.classList.add('closing'); $('#site').inert = false; strip.paused = false;
     (origem?.isConnected && origem !== document.body ? origem : document.querySelector(`#grid a[href="#${cur.id}"]`))?.focus({ preventScroll: true });
     cur = curV = origem = null; history.replaceState(null, '', location.pathname + location.search);
-    setTimeout(() => { sh.classList.remove('on', 'closing'); sh.style.backgroundColor = ''; $('.panel').style.transform = ''; $('.panel').style.transition = ''; document.body.style.overflow = ''; }, 380);
+    fechando = setTimeout(() => { sh.classList.remove('on', 'closing'); sh.style.backgroundColor = ''; $('.panel').style.transform = ''; $('.panel').style.transition = ''; document.body.style.overflow = ''; }, 380);
   }
   dragToClose($('#grab'), $('.panel'), $('#sheet'), close);
   $('#close').onclick = close;

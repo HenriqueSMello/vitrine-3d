@@ -8,7 +8,7 @@
 // "vitrine-3d" é a pasta do site no GitHub Pages.
 // Não crie lojas com estes ids ("demo" é uma loja normal).
 export const RESERVADOS = ['img', 'vendor', 'models', 'models3d', 'lojas', 'deploy', 'tools', 'api', 'admin', 'privacidade', 'vitrine-3d'];
-const ID_LOJA = /^[a-z0-9-]+$/;
+const ID_LOJA = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LOJA_PADRAO = 'demo';
 const COR_PADRAO = '#0071e3';
 

@@ -133,6 +133,19 @@ test('teclado: abre com Enter, prende o foco na ficha, Esc devolve o foco', asyn
   await p.keyboard.press('Escape');
   await p.waitForSelector('#sheet', { state: 'hidden' });
   assert.equal(await emFoco(), link);
+  // reabrir enquanto a ficha ainda está fechando não pode travar a página
+  for (const espera of [0, 80, 200, 300]) {
+    await p.keyboard.press('Enter');
+    await fichaAberta(p);
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(espera);
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(600);
+    assert.ok(await p.isVisible('#panel'), `ficha sumiu ao reabrir após ${espera} ms`);
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#sheet', { state: 'hidden' });
+    assert.equal(await p.evaluate(() => document.querySelector('#site').inert), false);
+  }
   limpa(p);
 });
 
