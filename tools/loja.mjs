@@ -18,6 +18,32 @@ function problemaDoId(id) {
   return null;
 }
 
+// Lado maior mínimo, em pixels, de cada foto já recortada. As de lado viram a textura do modelo 3D.
+const TAMANHO = { lat: 700, med: 700, '03': 400, '04': 400, topL: 500, topR: 500 };
+
+/** Lê só o cabeçalho do WebP: { largura, altura, transparencia }, ou null se não for um WebP inteiro. */
+export function lerWebp(b) {
+  const txt = (i) => b.toString('latin1', i, i + 4);
+  if (b.length < 30 || txt(0) !== 'RIFF' || txt(8) !== 'WEBP' || b.readUInt32LE(4) + 8 > b.length) return null;
+  const tipo = txt(12);
+  if (tipo === 'VP8X') return { largura: b.readUIntLE(24, 3) + 1, altura: b.readUIntLE(27, 3) + 1, transparencia: !!(b[20] & 0x10) };
+  if (tipo === 'VP8 ') return { largura: b.readUInt16LE(26) & 0x3fff, altura: b.readUInt16LE(28) & 0x3fff, transparencia: false };
+  if (tipo === 'VP8L') { const n = b.readUInt32LE(21); return { largura: (n & 0x3fff) + 1, altura: ((n >>> 14) & 0x3fff) + 1, transparencia: !!((n >>> 28) & 1) }; }
+  return null;
+}
+
+/** Problemas que dá para ver sem abrir a foto. Pé trocado, foto espelhada e recorte ruim só se conferem olhando. */
+export function conferirFoto(tipo, bytes) {
+  const f = lerWebp(bytes);
+  if (!f) return ['não é um WebP inteiro; exporte de novo nesse formato (mudar só o nome do arquivo não converte)'];
+  const r = [], deitada = f.largura > f.altura;
+  if (!f.transparencia) r.push(`não tem transparência; retire o fundo${tipo === '03' || tipo === '04' ? '' : ', senão ele vira parte do tênis no 3D'}`);
+  if (Math.max(f.largura, f.altura) < TAMANHO[tipo]) r.push(`tem ${f.largura} x ${f.altura} pixels e vai ficar borrada; use ${TAMANHO[tipo]} ou mais no lado maior`);
+  if ((tipo === 'lat' || tipo === 'med') && !deitada) r.push('está mais alta que larga; o tênis precisa estar deitado, de lado, e o corte rente a ele');
+  if ((tipo === 'topL' || tipo === 'topR') && deitada) r.push('está mais larga que alta; gire até o bico ficar para cima');
+  return r;
+}
+
 /** Devolve { erros, avisos }. Erro: o site ignora o dado ou a loja não abre. Aviso: abre, mas convém revisar. */
 export function validarLoja(d, { raiz = RAIZ } = {}) {
   const erros = [], avisos = [];
@@ -68,6 +94,10 @@ export function validarLoja(d, { raiz = RAIZ } = {}) {
       if (!ehTexto(v.nick)) avisos.push(`${cor}, nick: sem nome; o cliente verá "Cor única"`);
       cores(`${cor}, colors`, v.colors);
       const faltam = (l) => l.map((k) => `img/${v.vid}_${k}.webp`).filter((a) => !existe(a));
+      [...FOTOS, ...FOTOS_EXTRAS].forEach((k) => {
+        const a = `img/${v.vid}_${k}.webp`;
+        if (existe(a)) conferirFoto(k, readFileSync(join(raiz, a))).forEach((m) => avisos.push(`${cor}: a foto ${a} ${m}`));
+      });
       faltam(FOTOS).forEach((a) => erros.push(`${cor}: falta a foto ${a}`));
       faltam(FOTOS_EXTRAS).forEach((a) => avisos.push(`${cor}: sem a foto ${a}; o provador fica menos fiel`));
       arquivo(`${cor}, modelo3d.espaco`, v.modelo3d?.espaco);
@@ -104,7 +134,7 @@ function criar(id, nome) {
   };
   mkdirSync(pasta, { recursive: true });
   writeFileSync(arq, JSON.stringify(modelo, null, 2) + '\n');
-  console.log(`Criado lojas/${id}/loja.json. Preencha o arquivo, ponha as fotos em img/ e rode: node tools/loja.mjs validar ${id}`);
+  console.log(`Criado lojas/${id}/loja.json. Preencha o arquivo, ponha as fotos em img/ (como tirar: guia-de-fotos.html) e rode: node tools/loja.mjs validar ${id}`);
   return true;
 }
 
