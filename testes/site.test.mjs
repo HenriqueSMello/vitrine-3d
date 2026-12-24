@@ -2,10 +2,13 @@
 // A câmera é simulada: o rastreamento do pé com câmera real NÃO é testado aqui.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, open, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { abrirServidor } from './servidor.mjs';
-import { validarLoja } from '../tools/loja.mjs';
+import { conferirFoto, lerWebp, validarLoja } from '../tools/loja.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');   // aceita instalação local ou NODE_PATH
 let srv, nav, PAGES;
@@ -46,7 +49,7 @@ test('catálogo: abre no GitHub Pages, fotos carregam, tudo com noindex', async 
   assert.deepEqual(await semNome(p), []);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rolagem lateral');
   limpa(p);
-  for (const f of ['index.html', 'provador.html', 'privacidade.html', '404.html']) {
+  for (const f of ['index.html', 'provador.html', 'privacidade.html', 'guia-de-fotos.html', '404.html']) {
     assert.match(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), /<meta name="robots" content="noindex">/, f);
   }
 });
@@ -281,4 +284,63 @@ test('validador: aponta cada erro do cadastro e aprova a demonstração', async 
   assert.ok(validarLoja(await ler('lojas/maliciosa/loja.json')).erros.length >= 8);
   assert.match(validarLoja({ nome: 'X', whatsapp: '51 99999-0000', produtos: [] }).erros.join(), /55 \+ DDD/);
   assert.ok(validarLoja([]).erros.length);
+});
+
+test('guia de fotos: cabe em 320 px, tem as seis fotos desenhadas, funciona por teclado e imprime em A4', async (t) => {
+  const p = await pagina(t, `${srv.url}/demo/guia-de-fotos.html`, { viewport: { width: 320, height: 640 } });
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rolagem lateral');
+  assert.equal(await p.locator('.foto').count(), 6);
+  assert.equal(await p.locator('.foto svg[role=img][aria-label]').count(), 12);
+  // desenho que aponta para uma peça inexistente some sem dar erro
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('use')].map((u) => u.getAttribute('href')).filter((h) => !document.querySelector(h))), []);
+  assert.deepEqual(await semNome(p), []);
+  await p.locator('.lista input').first().focus();
+  await p.keyboard.press('Space');
+  assert.ok(await p.locator('.lista input').first().isChecked());
+  await p.evaluate(() => { window.print = () => { window.imprimiu = true; }; });
+  await p.click('#imprimir');
+  assert.ok(await p.evaluate(() => window.imprimiu));
+  const pdf = (await p.pdf({ preferCSSPageSize: true })).toString('latin1');
+  assert.match(pdf, /MediaBox ?\[0 0 59[45][.\d]* 84[12]/);
+  assert.ok((pdf.match(/\/Type ?\/Page\b/g) || []).length <= 7);
+  limpa(p);
+});
+
+test('validador: avisa sobre foto pequena, sem transparência, virada ou que não é WebP', async (t) => {
+  assert.deepEqual(conferirFoto('lat', await readFile(new URL('../img/dunk_lat.webp', import.meta.url))), []);
+  assert.deepEqual(lerWebp(await readFile(new URL('../img/dunk_lat.webp', import.meta.url))), { largura: 785, altura: 336, transparencia: true });
+  // arquivos feitos pelo próprio navegador, para conferir a leitura contra um codificador real
+  const p = await pagina(t, `${PAGES}privacidade.html`);
+  const foto = async (w, h, fundo, q) => Buffer.from(await p.evaluate(([W, H, f, Q]) => {
+    const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), x = c.getContext('2d');
+    if (f) { x.fillStyle = '#ccc'; x.fillRect(0, 0, W, H); }
+    x.fillStyle = '#a33'; x.fillRect(W / 4, H / 4, W / 2, H / 2);
+    return c.toDataURL('image/webp', Q).split(',')[1];
+  }, [w, h, fundo, q]), 'base64');
+  for (const q of [0.8, 1]) {
+    assert.deepEqual(conferirFoto('lat', await foto(1000, 450, false, q)), []);
+    assert.deepEqual(lerWebp(await foto(1001, 453, true, q)), { largura: 1001, altura: 453, transparencia: false });
+  }
+  assert.match(conferirFoto('med', await foto(1000, 450, true, 0.8)).join(), /não tem transparência/);
+  assert.match(conferirFoto('lat', await foto(300, 140, false, 0.8)).join(), /300 x 140 pixels/);
+  assert.match(conferirFoto('lat', await foto(450, 1000, false, 0.8)).join(), /mais alta que larga/);
+  assert.match(conferirFoto('topL', await foto(1000, 450, false, 0.8)).join(), /bico ficar para cima/);
+  const inteira = await foto(1000, 450, false, 0.8);
+  for (const ruim of [Buffer.from('foto.jpg renomeada'), Buffer.alloc(0), inteira.subarray(0, inteira.length - 20)]) assert.match(conferirFoto('lat', ruim).join(), /não é um WebP inteiro/);
+});
+
+test('validador: foto gigante ou pasta com nome de foto não derruba a conferência', async (t) => {
+  const raiz = await mkdtemp(join(tmpdir(), 'vitrine-'));
+  t.after(() => rm(raiz, { recursive: true }));
+  await mkdir(join(raiz, 'img', 'x_med.webp'), { recursive: true });
+  const boa = fileURLToPath(new URL('../img/dunk_lat.webp', import.meta.url));
+  for (const k of ['lat', '03']) await copyFile(boa, join(raiz, 'img', `x_${k}.webp`));
+  const g = await open(join(raiz, 'img', 'x_04.webp'), 'w');   // esparso: não ocupa 3 GiB no disco
+  await g.truncate(3 * 2 ** 30);
+  await g.close();
+  const r = validarLoja({ nome: 'X', whatsapp: '5551999990000', produtos: [{ id: 'x', name: 'X', price: 1, variants: [{ vid: 'x', nick: 'X' }] }] }, { raiz });
+  assert.equal(r.erros.length, 1, r.erros.join());
+  assert.match(r.erros[0], /x_med\.webp \(é uma pasta/);
+  assert.match(r.avisos.join(), /x_04\.webp não é um WebP inteiro/);
+  assert.doesNotMatch(r.avisos.join(), /x_(lat|03)\.webp/);
 });

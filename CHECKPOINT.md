@@ -8,12 +8,12 @@ Atualizado em **24/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 - Catálogo por loja, ficha, provador pela câmera e pedido pelo WhatsApp.
 - O provador avisa que a prova é visual e a numeração se confirma com a loja.
 - PR 3, publicado em 24/12: ficha por teclado, plano B quando o modelo 3D falha, comando `tools/loja.mjs` para criar e validar lojas, 15 testes no navegador.
+- PR 5: `guia-de-fotos.html`, para o lojista fotografar sozinho (celular e A4), e avisos de foto no `tools/loja.mjs validar`.
 - Corrigido em 24/12: ao rolar até as cores, o modelo 3D nunca carregava.
 
 ## O que fazer, e como
-1. **Guia de fotos para o lojista.** Uma página ou PDF com as 4 fotos obrigatórias e as 2 opcionais, tirado da seção "Criar uma loja" do README.
-2. **Loja piloto com fotos próprias.** `node tools/loja.mjs criar <id> "<Nome>"`, fotos com fundo transparente, `validar` sem erro. Depende das fotos.
-3. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
+1. **Loja piloto com fotos próprias.** Envie o `guia-de-fotos.html` ao lojista; anote onde ele teve dúvida e ajuste o guia. Depois, `node tools/loja.mjs criar <id> "<Nome>"`, fotos com fundo transparente, `validar` sem erro. Depende das fotos.
+2. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
 
 ## Depende do Henrique
 - Testar a câmera em iPhone e Android com pés reais: é o que destrava a venda.
@@ -31,6 +31,8 @@ node --test testes/site.test.mjs
 - Caminhos sempre relativos: o site roda em `/vitrine-3d/` e em `/<loja>/`.
 - O `model-viewer` precisa do `loading="eager"`. Sem ele, o modelo não carrega fora da tela.
 - Texto de cliente entra por `esc()`.
+- Fotos `_lat` e `_med`: a largura da imagem inteira vira o comprimento do tênis. Sobra em volta encolhe o modelo (150 px de sobra: de 29 para 21 cm).
+- Página nova precisa entrar em `ARQUIVOS` do `deploy/deploy.sh` e no teste do `noindex`.
 
 ## Como trabalhar aqui (mesma lógica do Claude)
 

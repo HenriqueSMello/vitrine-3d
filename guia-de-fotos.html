@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Guia de fotos para a loja</title>
+<!--
+  Página para o lojista, sem dado de nenhuma loja. O que ela pede vem do código que usa as fotos:
+  gen3d.js (_lat e _med: silhueta e recorte rente) e foot3d.js (_topL: vista de cima e da frente, 40 a 65 graus a partir da vertical).
+  Se as regras deles mudarem, mude aqui e em tools/loja.mjs. Os desenhos são próprios e não imitam modelo de marca.
+-->
+<link rel="stylesheet" href="vendor/inter-5.3.2/inter.css">
+<style>
+:root{--bg:#fbfbfd;--ink:#1d1d1f;--mute:#6e6e73;--soft:#f5f5f7;--line:#d2d2d7;--cor:#0071e3;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-padding-top:64px}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;overflow-wrap:break-word}
+a{color:var(--cor)}
+:focus-visible{outline:3px solid var(--cor);outline-offset:2px}
+.nav{position:sticky;top:0;z-index:1;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 max(22px,calc((100vw - 860px)/2));font-size:15px;font-weight:600;
+  background:rgba(251,251,253,.86);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.06)}
+.nav button{font:inherit;font-weight:500;color:var(--cor);background:none;border:0;min-height:44px;cursor:pointer}
+main{max-width:904px;margin:0 auto;padding:48px 22px 80px}
+h1{font-size:clamp(34px,6vw,48px);line-height:1.08;font-weight:700;letter-spacing:-.03em}
+.lead{font-size:19px;line-height:1.45;color:var(--mute);margin:16px 0 0;max-width:640px}
+h2{font-size:26px;line-height:1.2;letter-spacing:-.025em;margin:52px 0 12px}
+h3{font-size:21px;line-height:1.25;letter-spacing:-.02em}
+p,li,dd,td,th{font-size:17px;line-height:1.5}
+p+p{margin-top:10px}
+ul,ol{padding-left:22px}li+li{margin-top:7px}
+.aviso{margin-top:28px;padding:18px 20px;border-radius:18px;background:#fff6dc;border:1px solid #ecd48a}
+.aviso b{display:block;margin-bottom:4px}
+.foto,.quadro{background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;margin-top:18px}
+.topo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-bottom:14px}
+.topo h3{flex:1 1 200px}
+.selo{font-size:14px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--ink);color:#fff}
+.selo.opc{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1px var(--mute)}
+.desenhos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-bottom:16px}
+figure{background:var(--soft);border-radius:14px;padding:12px}
+figcaption{font-size:15px;font-weight:600;margin-bottom:8px}
+svg{display:block;width:100%;height:auto;max-height:300px}
+figure svg{font:600 16px var(--font)}
+svg .az{fill:#005bb8}
+dl{display:grid;grid-template-columns:minmax(120px,auto) 1fr;gap:10px 18px}
+dt{font-size:17px;line-height:1.5;font-weight:600}
+@media(max-width:560px){dl{display:block}dd+dt{margin-top:12px}.foto,.quadro{padding:18px 16px}}
+.lista{list-style:none;padding:0}
+.lista label{display:flex;gap:14px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);font-size:17px;line-height:1.45;cursor:pointer}
+.lista li+li{margin:0}.lista li:first-child label{border:0}
+.lista input{flex:none;width:24px;height:24px;accent-color:var(--cor)}
+.tec{margin-top:52px;padding-top:4px;border-top:1px solid var(--line)}
+.tec h2{margin-top:28px}
+.tec table{border-collapse:collapse;width:100%;margin:14px 0}
+.tec th,.tec td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line);font-size:16px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+@media(max-width:380px){main{padding-left:14px;padding-right:14px}.foto,.quadro{padding:16px 12px}figure{padding:8px}}
+.tec td code{font-size:13px;white-space:nowrap;padding:0;background:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body{background:#fff}
+  .nav{display:none}
+  main{max-width:none;padding:0}
+  h1{font-size:28pt}h2{font-size:16pt;margin:20pt 0 6pt}h3{font-size:13pt}
+  .lead{font-size:12pt}
+  p,li,dt,dd,.lista label{font-size:10.5pt;line-height:1.4}
+  .tec th,.tec td{font-size:9.5pt}
+  h2,h3{break-after:avoid}
+  .foto,.quadro,.aviso,.junto,li,tr{break-inside:avoid}
+  .folha{break-before:page;margin-top:0}.tec{border:0}.tec h2{margin-top:0}
+  .foto,.quadro{padding:12pt;margin-top:10pt;border-radius:10pt}
+  .desenhos{grid-template-columns:1fr 1fr;margin-bottom:10pt}
+  .um{grid-template-columns:1fr}
+  figure{padding:6pt;border:1px solid var(--line);background:#fff}
+  svg{max-height:52mm}
+  dl{display:grid;grid-template-columns:32mm 1fr;gap:4pt 10pt}dd+dt{margin:0}
+  .lista label{padding:5pt 0}
+  .lista input{appearance:none;-webkit-appearance:none;width:12pt;height:12pt;border:1pt solid #000;border-radius:2pt}
+  .selo{background:#fff;color:#000;box-shadow:inset 0 0 0 1px #000}
+}
+</style>
+</head>
+<body>
+<!-- peças dos desenhos: tênis genérico, sem marca -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#0071e3"/></marker>
+    <!-- de lado, bico para a esquerda: 300 x 140, chão em y=136 -->
+    <symbol id="lado" viewBox="0 0 304 140" overflow="visible">
+      <g stroke="#1d1d1f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#fff" d="M12 114C8 90 34 82 66 76 96 70 116 52 136 34 148 24 154 14 162 7L186 15C189 32 200 42 218 41 240 40 254 28 268 18 281 11 291 20 290 34 287 60 297 84 292 114Z"/>
+        <path fill="#e8e8ed" d="M8 108Q100 122 296 102L298 118Q298 136 280 136L30 136Q4 136 8 108Z"/>
+        <path fill="none" stroke-width="2" d="M76 75C90 86 92 100 90 114M252 30C240 58 246 86 240 110"/>
+        <path fill="none" stroke-width="5" stroke="#6e6e73" d="M104 64 118 76M118 53 132 65M132 41 146 53M146 28 160 40"/>
+      </g>
+    </symbol>
+    <!-- visto de cima, pé ESQUERDO, bico para cima: 110 x 260; o lado de fora é a esquerda -->
+    <symbol id="cima" viewBox="0 0 110 260" overflow="visible">
+      <g stroke="#1d1d1f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#e8e8ed" d="M64 3C92 4 107 32 106 70 105 104 92 128 92 160 93 200 92 256 58 257 24 257 21 206 20 168 18 134 4 112 5 76 6 36 32 2 64 3Z"/>
+        <path fill="#fff" d="M63 13C84 14 97 38 96 70 95 102 83 126 83 160 83 198 82 246 58 247 33 247 30 204 30 166 28 132 14 110 15 77 16 42 38 12 63 13Z"/>
+        <path fill="#d2d2d7" d="M36 176C36 160 78 158 79 174 80 206 78 236 58 236 38 236 36 208 36 176Z"/>
+        <path fill="#fff" d="M43 100 77 98 74 190Q60 197 46 190Z"/>
+        <path fill="none" stroke-width="2" d="M20 78C40 58 76 54 93 72"/>
+        <path fill="none" stroke-width="5" stroke="#6e6e73" d="M41 108 79 116M79 106 42 124M42 130 78 138M78 126 43 146M43 152 77 160M77 148 44 168"/>
+      </g>
+    </symbol>
+    <!-- de trás: 100 x 120, chão em y=117 -->
+    <symbol id="tras" viewBox="0 0 100 120" overflow="visible">
+      <g stroke="#1d1d1f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#d2d2d7" d="M26 24C30 2 70 2 74 24Z"/>
+        <path fill="#fff" d="M12 96C14 66 18 44 22 24 36 14 64 14 78 24 82 44 86 66 88 96Z"/>
+        <path fill="none" stroke-width="2" d="M36 20 32 92M64 20 68 92"/>
+        <path fill="#e8e8ed" d="M8 92Q50 98 92 92L94 108Q94 117 85 117L15 117Q6 117 6 108Z"/>
+      </g>
+    </symbol>
+    <!-- pelo bico: 100 x 120, chão em y=117 -->
+    <symbol id="frente" viewBox="0 0 100 120" overflow="visible">
+      <g stroke="#1d1d1f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#fff" d="M30 60C28 40 28 24 32 10 42 4 58 4 68 10 72 24 72 40 70 60Z"/>
+        <path fill="#fff" d="M9 96C8 74 22 62 30 44L42 52H58L70 44C78 62 92 74 91 96Z"/>
+        <path fill="none" stroke-width="5" stroke="#6e6e73" d="M35 30H65M34 42H66M36 54H64"/>
+        <path fill="none" stroke-width="2" d="M14 82C28 62 72 62 86 82"/>
+        <path fill="#e8e8ed" d="M6 92Q50 100 94 92L96 108Q96 117 86 117L14 117Q4 117 4 108Z"/>
+      </g>
+    </symbol>
+    <!-- celular visto de lado, câmera para a esquerda -->
+    <symbol id="cel" viewBox="0 0 24 64" overflow="visible"><rect x="6" y="2" width="12" height="60" rx="4" fill="#1d1d1f"/><rect x="1" y="9" width="6" height="11" rx="2" fill="#0071e3"/></symbol>
+    <symbol id="moldura" viewBox="0 0 340 230" overflow="visible">
+      <path d="M8 34V8H34M306 8H332V34M332 196V222H306M34 222H8V196" fill="none" stroke="#6e6e73" stroke-width="4" stroke-linecap="round"/>
+    </symbol>
+    <!-- celular à direita: no pé esquerdo, a direita é o lado de FORA visto pelo bico (foto 1) e o de DENTRO visto de trás (foto 2) -->
+    <symbol id="posfrente" viewBox="0 0 340 230" overflow="visible">
+      <path d="M8 172H332" stroke="#1d1d1f" stroke-width="3"/>
+      <path d="M100 138H282" stroke="#0071e3" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+      <use href="#cel" x="288" y="106" width="24" height="64"/>
+      <path d="M62 192H294" stroke="#0071e3" stroke-width="3" marker-start="url(#seta)" marker-end="url(#seta)"/>
+      <text x="178" y="218" text-anchor="middle">1 metro e meio</text>
+      <text x="200" y="36" text-anchor="middle">celular na altura do</text><text x="200" y="56" text-anchor="middle">meio do tênis, reto</text>
+    </symbol>
+    <symbol id="poscima" viewBox="0 0 340 230" overflow="visible">
+      <path d="M8 192H332" stroke="#1d1d1f" stroke-width="3"/>
+      <path d="M118 146 232 50" stroke="#0071e3" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+      <g transform="translate(130 137) scale(-.4 .4)"><use href="#lado" width="304" height="140"/></g>
+      <g transform="translate(246 38) rotate(-42)"><use href="#cel" x="-12" y="-32" width="24" height="64"/></g>
+      <path d="M316 184V40" stroke="#0071e3" stroke-width="3" marker-start="url(#seta)" marker-end="url(#seta)"/>
+      <text x="306" y="118" text-anchor="end">1 metro</text><text x="306" y="137" text-anchor="end">de altura</text>
+      <path d="M132 206H258" stroke="#0071e3" stroke-width="3" marker-start="url(#seta)" marker-end="url(#seta)"/>
+      <text x="195" y="227" text-anchor="middle">1 metro</text>
+      <text x="8" y="122">bico para você</text>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="nav"><span>Guia de fotos</span><button type="button" id="imprimir">Imprimir</button></div>
+<main>
+  <h1>Como fotografar os seus tênis</h1>
+  <p class="lead">São 4 fotos de cada cor, e mais 2 se você puder. O celular basta. Com elas o tênis aparece no catálogo, em 3D e no pé do cliente.</p>
+
+  <div class="aviso"><b>Use só fotos suas ou autorizadas</b>
+    <p>Tire você mesmo ou peça autorização por escrito a quem tirou. Foto da internet, da marca ou do fornecedor, sem autorização, não pode ser usada.</p></div>
+
+  <h2>Antes de começar</h2>
+  <dl>
+    <dt>Tênis</dt><dd>Limpo, amarrado e com a língua em pé. Tire etiqueta, saquinho, papel e plástico. Esconda as pontas do cadarço.</dd>
+    <dt>Fundo</dt><dd>Liso, sem estampa e de cor bem diferente do tênis. Tênis claro: cartolina cinza ou colorida. Tênis escuro: cartolina branca. A cartolina vai também embaixo do tênis.</dd>
+    <dt>Luz</dt><dd>Clara e espalhada, como perto de uma janela sem sol direto. Sem flash. O reflexo e a sombra que saírem na foto ficam pintados no tênis em 3D.</dd>
+    <dt>Celular</dt><dd>Limpe a lente. Use o zoom 2x e afaste-se. Não use o 0,5x nem o modo retrato: um entorta o tênis, o outro borra as bordas.</dd>
+    <dt>Sequência</dt><dd>Faça todas as fotos de uma cor de uma vez só, no mesmo lugar e com a mesma luz.</dd>
+  </dl>
+  <p style="margin-top:14px">Você não precisa apagar o fundo. Quem monta a loja faz isso depois, e um fundo liso é o que deixa o resultado limpo.</p>
+
+  <h2>Qual pé e qual lado</h2>
+  <div class="quadro">
+    <div class="desenhos um"><figure>
+      <svg viewBox="0 0 340 250" role="img" aria-label="Par de tênis visto de cima, com os bicos para a frente. O pé esquerdo fica à esquerda. O lado de dentro de cada tênis é o que fica virado para o outro; o lado de fora é o oposto.">
+        <text x="170" y="18" text-anchor="middle" class="az">bicos para a frente</text>
+        <use href="#cima" x="62" y="30" width="78" height="184"/><g transform="translate(278 30) scale(-1 1)"><use href="#cima" width="78" height="184"/></g>
+        <text x="101" y="240" text-anchor="middle">esquerdo</text><text x="239" y="240" text-anchor="middle">direito</text>
+        <g class="az"><text x="30" y="128" text-anchor="middle">fora</text><text x="170" y="128" text-anchor="middle">dentro</text><text x="310" y="128" text-anchor="middle">fora</text></g>
+      </svg></figure></div>
+    <p>As fotos 1 e 2 são do <b>mesmo tênis, o esquerdo</b>. Calçado, o lado de fora é o que fica longe do outro pé.</p>
+    <p>Como conferir: olhando o lado de fora do pé esquerdo, o bico aponta para a sua esquerda. Se apontou para a direita, você pegou o pé direito.</p>
+  </div>
+
+  <h2>As 4 fotos obrigatórias</h2>
+
+  <section class="foto" id="foto1">
+    <div class="topo"><h3>Foto 1: lado de fora</h3><span class="selo">Obrigatória</span></div>
+    <div class="desenhos">
+      <figure><figcaption>Como a foto fica</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Tênis esquerdo inteiro, de lado, com o bico para a esquerda.">
+        <use href="#moldura" width="340" height="230"/><use href="#lado" x="40" y="66" width="260" height="120"/>
+        <path d="M104 48H52" stroke="#0071e3" stroke-width="4" marker-end="url(#seta)"/><text x="112" y="53" class="az">bico para a esquerda</text></svg></figure>
+      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Tênis esquerdo visto pelo bico, com o lado de fora virado para o celular. O celular fica em pé, a um metro e meio, na altura do meio do tênis."><use href="#frente" x="22" y="94" width="66" height="79.2"/><use href="#posfrente" width="340" height="230"/><text x="55" y="84" text-anchor="middle" class="az">bico</text></svg></figure>
+    </div>
+    <dl>
+      <dt>Como fazer</dt><dd>Ponha o tênis esquerdo sozinho sobre uma mesa, com o lado de fora para você. Abaixe-se até o celular ficar na altura do meio do tênis.</dd>
+      <dt>Precisa ter</dt><dd>O tênis inteiro, da ponta do bico ao calcanhar, com a sola toda apoiada e reta na foto.</dd>
+      <dt>Por que importa</dt><dd>O contorno desta foto vira o formato do tênis em 3D. Se cortar uma ponta ou fotografar de cima, ele sai deformado.</dd>
+    </dl>
+  </section>
+
+  <section class="foto" id="foto2">
+    <div class="topo"><h3>Foto 2: lado de dentro</h3><span class="selo">Obrigatória</span></div>
+    <div class="desenhos">
+      <figure><figcaption>Como a foto fica</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="O mesmo tênis esquerdo inteiro, de lado, agora com o bico para a direita.">
+        <use href="#moldura" width="340" height="230"/><g transform="translate(300 66) scale(-1 1)"><use href="#lado" width="260" height="120"/></g>
+        <path d="M236 48H288" stroke="#0071e3" stroke-width="4" marker-end="url(#seta)"/><text x="228" y="53" text-anchor="end" class="az">bico para a direita</text></svg></figure>
+      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="O mesmo tênis, agora visto pelo calcanhar, com o lado de dentro virado para o celular. O celular fica no mesmo lugar da foto 1: a um metro e meio, na altura do meio do tênis."><use href="#tras" x="22" y="94" width="66" height="79.2"/><use href="#posfrente" width="340" height="230"/><text x="55" y="84" text-anchor="middle" class="az">calcanhar</text></svg></figure>
+    </div>
+    <dl>
+      <dt>Como fazer</dt><dd>Fique onde está. Vire o mesmo tênis esquerdo até o outro lado ficar para você.</dd>
+      <dt>Precisa ter</dt><dd>O mesmo tamanho, a mesma altura e a mesma luz da foto 1.</dd>
+      <dt>Cuidado</dt><dd>Não troque pelo pé direito e não inverta a foto 1 no celular: letras e desenhos sairiam ao contrário.</dd>
+    </dl>
+  </section>
+
+  <section class="foto" id="foto3">
+    <div class="topo"><h3>Foto 3: par visto de trás</h3><span class="selo">Obrigatória</span></div>
+    <div class="desenhos">
+      <figure><figcaption>Como a foto fica</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Os dois calcanhares lado a lado, com os bicos para o fundo.">
+        <use href="#moldura" width="340" height="230"/><use href="#tras" x="50" y="52" width="116" height="139"/><use href="#tras" x="174" y="52" width="116" height="139"/>
+        <text x="170" y="38" text-anchor="middle" class="az">calcanhares para você</text></svg></figure>
+      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Celular atrás dos calcanhares, a um metro, um pouco acima do tênis.">
+        <path d="M8 172H332" stroke="#1d1d1f" stroke-width="3"/><path d="M150 138 272 112" stroke="#0071e3" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
+        <use href="#lado" x="14" y="117" width="122" height="56"/><g transform="translate(290 106) rotate(-12)"><use href="#cel" x="-12" y="-32" width="24" height="64"/></g>
+        <path d="M140 192H290" stroke="#0071e3" stroke-width="3" marker-start="url(#seta)" marker-end="url(#seta)"/><text x="215" y="218" text-anchor="middle">1 metro</text>
+        <text x="170" y="40" text-anchor="middle">celular um pouco acima</text><text x="170" y="60" text-anchor="middle">do tênis</text></svg></figure>
+    </div>
+    <dl>
+      <dt>Como fazer</dt><dd>Ponha o par lado a lado, com os calcanhares para você.</dd>
+      <dt>Precisa ter</dt><dd>Os dois calcanhares inteiros, da sola à borda de cima.</dd>
+      <dt>Para que serve</dt><dd>Aparece na página do tênis, para o cliente ver o acabamento.</dd>
+    </dl>
+  </section>
+
+  <section class="foto" id="foto4">
+    <div class="topo"><h3>Foto 4: par visto da frente e de cima</h3><span class="selo">Obrigatória</span></div>
+    <div class="desenhos">
+      <figure><figcaption>Como a foto fica</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="O par inteiro visto da frente e de cima, com os bicos para baixo, na direção de quem fotografa.">
+        <use href="#moldura" width="340" height="230"/><g transform="translate(262 208) rotate(180)"><use href="#cima" width="76" height="180"/></g><g transform="translate(98 208) scale(1 -1)"><use href="#cima" width="76" height="180"/></g>
+        <path d="M50 120V196" stroke="#0071e3" stroke-width="4" marker-end="url(#seta)"/><text x="14" y="88" class="az">bicos</text><text x="14" y="107" class="az">para você</text></svg></figure>
+      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Celular na frente do bico, um metro para trás e um metro para cima, inclinado para o tênis."><use href="#poscima" width="340" height="230"/></svg></figure>
+    </div>
+    <dl>
+      <dt>Como fazer</dt><dd>Ponha o par no chão, com os bicos para você. Dê um passo grande para trás e segure o celular na altura do peito, inclinado para o tênis.</dd>
+      <dt>Precisa ter</dt><dd>O par inteiro, com os bicos, os cadarços e as línguas à vista.</dd>
+      <dt>Para que serve</dt><dd>Aparece na página do tênis, para o cliente ver o par de cima.</dd>
+    </dl>
+  </section>
+
+  <h2 class="folha">As 2 fotos opcionais</h2>
+  <p>Elas deixam o bico e o cadarço mais fiéis quando o cliente prova o tênis pela câmera. Se só puder fazer uma, faça a do pé esquerdo.</p>
+
+  <section class="foto" id="foto5">
+    <div class="topo"><h3>Foto 5: pé esquerdo de cima</h3><span class="selo opc">Opcional</span></div>
+    <div class="desenhos">
+      <figure><figcaption>Como a foto fica, depois de girada</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Só o tênis esquerdo, visto de cima, com o bico para cima.">
+        <use href="#moldura" width="340" height="230"/><use href="#cima" x="130" y="22" width="80" height="188"/>
+        <path d="M92 112V36" stroke="#0071e3" stroke-width="4" marker-end="url(#seta)"/><text x="36" y="136" class="az">bico</text><text x="36" y="155" class="az">para cima</text></svg></figure>
+      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Mesma posição da foto 4: na frente do bico, um metro para trás e um metro para cima, inclinado."><use href="#poscima" width="340" height="230"/></svg></figure>
+    </div>
+    <dl>
+      <dt>Como fazer</dt><dd>Fique na posição da foto 4 e deixe só o tênis esquerdo, com o bico para você. Depois de tirar, gire a foto no celular até o bico ficar para cima.</dd>
+      <dt>Precisa ter</dt><dd>O tênis inteiro e sozinho, sem o outro pé encostando, com o cadarço e a língua à vista.</dd>
+      <dt>Cuidado</dt><dd>Não fotografe por trás do calcanhar, nem com o celular deitado bem em cima do tênis. Gire a foto, mas não a espelhe.</dd>
+    </dl>
+  </section>
+
+  <section class="foto" id="foto6">
+    <div class="topo"><h3>Foto 6: pé direito de cima</h3><span class="selo opc">Opcional</span></div>
+    <div class="desenhos">
+      <figure><figcaption>Como a foto fica, depois de girada</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Só o tênis direito, visto de cima, com o bico para cima.">
+        <use href="#moldura" width="340" height="230"/><g transform="translate(210 22) scale(-1 1)"><use href="#cima" width="80" height="188"/></g>
+        <path d="M92 112V36" stroke="#0071e3" stroke-width="4" marker-end="url(#seta)"/><text x="36" y="136" class="az">bico</text><text x="36" y="155" class="az">para cima</text></svg></figure>
+      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Mesma posição da foto 5: na frente do bico, um metro para trás e um metro para cima, inclinado."><use href="#poscima" width="340" height="230"/></svg></figure>
+    </div>
+    <dl>
+      <dt>Como fazer</dt><dd>Fique no mesmo lugar e troque o tênis esquerdo pelo direito. Gire a foto do mesmo jeito.</dd>
+      <dt>Para que serve</dt><dd>Ajuda a acertar o contorno da foto 5. Sozinha, sem a foto 5, ela não é usada.</dd>
+    </dl>
+  </section>
+
+  <h2>Erros comuns</h2>
+  <ul class="junto">
+    <li><b>Bico ou calcanhar cortado:</b> o tênis em 3D sai deformado. Deixe uma folga em volta.</li>
+    <li><b>Foto de lado tirada de cima:</b> o tênis sai mais alto e torto. Abaixe o celular.</li>
+    <li><b>Fundo da cor do tênis:</b> pedaços do tênis somem quando o fundo é retirado.</li>
+    <li><b>Sombra escura embaixo:</b> ela gruda na sola. Use luz mais espalhada.</li>
+    <li><b>Etiqueta, saquinho ou cadarço solto:</b> viram parte do tênis.</li>
+    <li><b>Pé direito nas fotos 1 e 2:</b> o bico aponta para o lado errado e o tênis é montado ao contrário.</li>
+    <li><b>Foto tremida ou pequena:</b> o tênis fica borrado. Apoie o celular e tire de novo.</li>
+  </ul>
+
+  <h2>Confira antes de enviar</h2>
+  <p>Repita para cada cor.</p>
+  <div class="quadro"><ul class="lista">
+    <li><label><input type="checkbox"> As fotos são minhas ou tenho autorização por escrito.</label></li>
+    <li><label><input type="checkbox"> Foto 1: tênis esquerdo, lado de fora, bico para a esquerda.</label></li>
+    <li><label><input type="checkbox"> Foto 2: o mesmo tênis, lado de dentro, bico para a direita.</label></li>
+    <li><label><input type="checkbox"> Foto 3: par visto de trás.</label></li>
+    <li><label><input type="checkbox"> Foto 4: par visto da frente e de cima.</label></li>
+    <li><label><input type="checkbox"> Fotos 5 e 6, se fiz: um pé de cada vez, bico para cima.</label></li>
+    <li><label><input type="checkbox"> O tênis aparece inteiro em todas, sem etiqueta nem saquinho.</label></li>
+    <li><label><input type="checkbox"> Ampliei cada foto na tela e ela está nítida.</label></li>
+    <li><label><input type="checkbox"> Todas as fotos são da mesma cor e têm a mesma luz.</label></li>
+  </ul></div>
+
+  <h2>Como enviar</h2>
+  <ul>
+    <li>Envie as fotos originais, sem filtro nem montagem.</li>
+    <li>No WhatsApp, envie como <b>documento</b>. Como foto comum, ele diminui a imagem.</li>
+    <li>Mande uma cor por vez e escreva antes o modelo, a cor e o preço.</li>
+  </ul>
+
+  <section class="tec folha">
+    <h2>Para quem monta a loja</h2>
+    <p>Esta parte é técnica. O lojista pode parar aqui.</p>
+    <table>
+      <thead><tr><th scope="col">Foto</th><th scope="col">Arquivo em <code>img/</code></th><th scope="col">Onde é usada</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td><code>&lt;vid&gt;_lat.webp</code></td><td>catálogo, 3D e provador</td></tr>
+        <tr><td>2</td><td><code>&lt;vid&gt;_med.webp</code></td><td>ficha, 3D e provador</td></tr>
+        <tr><td>3</td><td><code>&lt;vid&gt;_03.webp</code></td><td>ficha</td></tr>
+        <tr><td>4</td><td><code>&lt;vid&gt;_04.webp</code></td><td>ficha</td></tr>
+        <tr><td>5</td><td><code>&lt;vid&gt;_topL.webp</code></td><td>provador</td></tr>
+        <tr><td>6</td><td><code>&lt;vid&gt;_topR.webp</code></td><td>provador, só junto com a 5</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>Retire o fundo e a sombra. Salve em WebP com transparência.</li>
+      <li>Corte <b>rente ao tênis</b>. Nas fotos 1 e 2, a largura da imagem vira o comprimento do tênis: sobra dos lados encolhe o modelo, e sobra embaixo o deixa flutuando.</li>
+      <li>Confira se o recorte não abriu buracos no tênis nem deixou restos do fundo.</li>
+      <li>Depois do corte, deixe as fotos 1 e 2 com 1000 pixels de largura ou mais.</li>
+      <li>Rode <code>node tools/loja.mjs validar &lt;loja&gt;</code>. Ele avisa sobre foto que falta, pequena, sem transparência ou virada. Lado, pé e qualidade do recorte só se conferem olhando.</li>
+    </ul>
+  </section>
+</main>
+<script>
+document.getElementById('imprimir').onclick = () => window.print();
+</script>
+</body>
+</html>

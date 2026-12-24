@@ -35,15 +35,19 @@ Ids reservados, que não podem ser nome de loja: `img`, `vendor`, `models`, `mod
 
 Atalho, com o Node 22 instalado: `node tools/loja.mjs criar solado "Solado Calçados"` cria o arquivo, e
 `node tools/loja.mjs validar solado` lista, em português, tudo o que falta ou está errado (preço entre aspas, cor inválida,
-foto que não existe, WhatsApp sem 55, id repetido). Sem id, `validar` confere todas as lojas. Passo a passo:
+foto que não existe, WhatsApp sem 55, id repetido). Sem id, `validar` confere todas as lojas.
+Também avisa, lendo só o cabeçalho do arquivo, sobre foto pequena, sem transparência, virada ou que não é WebP. Ter transparência não
+garante um bom recorte: pé trocado, foto espelhada, sobra em volta e restos de fundo só se conferem olhando. Passo a passo:
 
 1. Escolha um id com letras minúsculas, números e hífen (ex.: `solado`) que não seja reservado.
 2. Copie `lojas/demo/loja.json` para `lojas/solado/loja.json` e troque nome, cores, WhatsApp, rodapé e produtos.
-3. Coloque as fotos de cada cor em `img/`, com fundo transparente. A pasta é comum a todas as lojas: use o id da loja
+3. Envie ao lojista o `guia-de-fotos.html` (abre no celular e imprime em A4), que mostra como tirar cada foto.
+   Coloque as fotos de cada cor em `img/`, com fundo transparente e cortadas rente ao tênis (sobra encolhe o modelo 3D). A pasta é comum a todas as lojas: use o id da loja
    no começo do `vid` (ex.: `solado-runner-azul`) para não sobrescrever fotos de outra. São quatro obrigatórias por cor:
-   `<vid>_lat.webp` (lado externo), `<vid>_med.webp` (lado interno), `<vid>_03.webp` e `<vid>_04.webp` (outros ângulos).
+   `<vid>_lat.webp` (pé esquerdo, lado externo, bico para a esquerda), `<vid>_med.webp` (mesmo pé, lado interno, bico para a
+   direita), `<vid>_03.webp` (par visto de trás) e `<vid>_04.webp` (par visto da frente e de cima).
    Para o provador ficar fiel no cadarço e no bico, inclua também `<vid>_topL.webp` e `<vid>_topR.webp` (pé esquerdo e
-   direito vistos de cima, bico para cima).
+   direito vistos da frente e de cima, girados até o bico ficar para cima; a `topR` só é usada junto com a `topL`).
 4. Rode `node tools/loja.mjs validar solado` até não haver erro e abra `?loja=solado`. No site, produto com dado
    obrigatório inválido é ignorado, com um aviso no console.
 5. Para divulgar um tênis, acrescente `#<id do produto>` ao endereço da loja: abre direto na ficha dele.
@@ -109,6 +113,7 @@ Os textos vêm de clientes. Ao inserir com `innerHTML`, passe por `esc()`; cores
 - `loja.js`: descobre, carrega e valida a loja
 - `lojas/<id>/loja.json`: dados de cada loja
 - `provador.html`: provador no pé pela câmera
+- `guia-de-fotos.html`: guia para o lojista; se `gen3d.js` ou `foot3d.js` mudarem o que exigem das fotos, atualize-o
 - `foot3d.js`: gera das fotos o tênis do provador, e o oclusor da perna
 - `swipe.js`: gestos (carrosséis e arrastar para fechar)
 - `gen3d.js`: gera um GLB aproximado a partir das fotos laterais
