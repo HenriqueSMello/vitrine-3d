@@ -2,7 +2,10 @@
 // A câmera é simulada: o rastreamento do pé com câmera real NÃO é testado aqui.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, open, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { abrirServidor } from './servidor.mjs';
 import { conferirFoto, lerWebp, validarLoja } from '../tools/loja.mjs';
@@ -324,4 +327,20 @@ test('validador: avisa sobre foto pequena, sem transparência, virada ou que nã
   assert.match(conferirFoto('topL', await foto(1000, 450, false, 0.8)).join(), /bico ficar para cima/);
   const inteira = await foto(1000, 450, false, 0.8);
   for (const ruim of [Buffer.from('foto.jpg renomeada'), Buffer.alloc(0), inteira.subarray(0, inteira.length - 20)]) assert.match(conferirFoto('lat', ruim).join(), /não é um WebP inteiro/);
+});
+
+test('validador: foto gigante ou pasta com nome de foto não derruba a conferência', async (t) => {
+  const raiz = await mkdtemp(join(tmpdir(), 'vitrine-'));
+  t.after(() => rm(raiz, { recursive: true }));
+  await mkdir(join(raiz, 'img', 'x_med.webp'), { recursive: true });
+  const boa = fileURLToPath(new URL('../img/dunk_lat.webp', import.meta.url));
+  for (const k of ['lat', '03']) await copyFile(boa, join(raiz, 'img', `x_${k}.webp`));
+  const g = await open(join(raiz, 'img', 'x_04.webp'), 'w');   // esparso: não ocupa 3 GiB no disco
+  await g.truncate(3 * 2 ** 30);
+  await g.close();
+  const r = validarLoja({ nome: 'X', whatsapp: '5551999990000', produtos: [{ id: 'x', name: 'X', price: 1, variants: [{ vid: 'x', nick: 'X' }] }] }, { raiz });
+  assert.equal(r.erros.length, 1, r.erros.join());
+  assert.match(r.erros[0], /x_med\.webp \(é uma pasta/);
+  assert.match(r.avisos.join(), /x_04\.webp não é um WebP inteiro/);
+  assert.doesNotMatch(r.avisos.join(), /x_(lat|03)\.webp/);
 });

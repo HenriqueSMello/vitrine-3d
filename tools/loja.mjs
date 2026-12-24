@@ -2,7 +2,7 @@
 // Cria e confere lojas. Não precisa instalar nada além do Node 22.
 //   node tools/loja.mjs criar solado "Solado Calçados"
 //   node tools/loja.mjs validar solado      (sem id, confere todas)
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RESERVADOS, regras } from '../loja.js';
@@ -21,10 +21,10 @@ function problemaDoId(id) {
 // Lado maior mínimo, em pixels, de cada foto já recortada. As de lado viram a textura do modelo 3D.
 const TAMANHO = { lat: 700, med: 700, '03': 400, '04': 400, topL: 500, topR: 500 };
 
-/** Lê só o cabeçalho do WebP: { largura, altura, transparencia }, ou null se não for um WebP inteiro. */
-export function lerWebp(b) {
+/** `b` são os primeiros bytes e `tamanho`, o do arquivo todo. { largura, altura, transparencia }, ou null se não for um WebP inteiro. */
+export function lerWebp(b, tamanho = b.length) {
   const txt = (i) => b.toString('latin1', i, i + 4);
-  if (b.length < 30 || txt(0) !== 'RIFF' || txt(8) !== 'WEBP' || b.readUInt32LE(4) + 8 > b.length) return null;
+  if (b.length < 30 || txt(0) !== 'RIFF' || txt(8) !== 'WEBP' || b.readUInt32LE(4) + 8 > tamanho) return null;
   const tipo = txt(12);
   if (tipo === 'VP8X') return { largura: b.readUIntLE(24, 3) + 1, altura: b.readUIntLE(27, 3) + 1, transparencia: !!(b[20] & 0x10) };
   if (tipo === 'VP8 ') return { largura: b.readUInt16LE(26) & 0x3fff, altura: b.readUInt16LE(28) & 0x3fff, transparencia: false };
@@ -33,8 +33,8 @@ export function lerWebp(b) {
 }
 
 /** Problemas que dá para ver sem abrir a foto. Pé trocado, foto espelhada e recorte ruim só se conferem olhando. */
-export function conferirFoto(tipo, bytes) {
-  const f = lerWebp(bytes);
+export function conferirFoto(tipo, bytes, tamanho) {
+  const f = lerWebp(bytes, tamanho);
   if (!f) return ['não é um WebP inteiro; exporte de novo nesse formato (mudar só o nome do arquivo não converte)'];
   const r = [], deitada = f.largura > f.altura;
   if (!f.transparencia) r.push(`não tem transparência; retire o fundo${tipo === '03' || tipo === '04' ? '' : ', senão ele vira parte do tênis no 3D'}`);
@@ -42,6 +42,12 @@ export function conferirFoto(tipo, bytes) {
   if ((tipo === 'lat' || tipo === 'med') && !deitada) r.push('está mais alta que larga; o tênis precisa estar deitado, de lado, e o corte rente a ele');
   if ((tipo === 'topL' || tipo === 'topR') && deitada) r.push('está mais larga que alta; gire até o bico ficar para cima');
   return r;
+}
+
+function lerInicio(arq) {
+  const fd = openSync(arq, 'r');
+  try { const b = Buffer.alloc(30), n = readSync(fd, b, 0, 30, 0); return [b.subarray(0, n), fstatSync(fd).size]; }
+  finally { closeSync(fd); }
 }
 
 /** Devolve { erros, avisos }. Erro: o site ignora o dado ou a loja não abre. Aviso: abre, mas convém revisar. */
@@ -96,7 +102,9 @@ export function validarLoja(d, { raiz = RAIZ } = {}) {
       const faltam = (l) => l.map((k) => `img/${v.vid}_${k}.webp`).filter((a) => !existe(a));
       [...FOTOS, ...FOTOS_EXTRAS].forEach((k) => {
         const a = `img/${v.vid}_${k}.webp`;
-        if (existe(a)) conferirFoto(k, readFileSync(join(raiz, a))).forEach((m) => avisos.push(`${cor}: a foto ${a} ${m}`));
+        if (!existe(a)) return;
+        try { conferirFoto(k, ...lerInicio(join(raiz, a))).forEach((m) => avisos.push(`${cor}: a foto ${a} ${m}`)); }
+        catch (e) { erros.push(`${cor}: não foi possível ler a foto ${a} (${e.code === 'EISDIR' ? 'é uma pasta, não um arquivo' : e.message})`); }
       });
       faltam(FOTOS).forEach((a) => erros.push(`${cor}: falta a foto ${a}`));
       faltam(FOTOS_EXTRAS).forEach((a) => avisos.push(`${cor}: sem a foto ${a}; o provador fica menos fiel`));

@@ -115,18 +115,29 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
         <path fill="#e8e8ed" d="M8 92Q50 98 92 92L94 108Q94 117 85 117L15 117Q6 117 6 108Z"/>
       </g>
     </symbol>
+    <!-- pelo bico: 100 x 120, chão em y=117 -->
+    <symbol id="frente" viewBox="0 0 100 120" overflow="visible">
+      <g stroke="#1d1d1f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+        <path fill="#fff" d="M30 60C28 40 28 24 32 10 42 4 58 4 68 10 72 24 72 40 70 60Z"/>
+        <path fill="#fff" d="M9 96C8 74 22 62 30 44L42 52H58L70 44C78 62 92 74 91 96Z"/>
+        <path fill="none" stroke-width="5" stroke="#6e6e73" d="M35 30H65M34 42H66M36 54H64"/>
+        <path fill="none" stroke-width="2" d="M14 82C28 62 72 62 86 82"/>
+        <path fill="#e8e8ed" d="M6 92Q50 100 94 92L96 108Q96 117 86 117L14 117Q4 117 4 108Z"/>
+      </g>
+    </symbol>
     <!-- celular visto de lado, câmera para a esquerda -->
     <symbol id="cel" viewBox="0 0 24 64" overflow="visible"><rect x="6" y="2" width="12" height="60" rx="4" fill="#1d1d1f"/><rect x="1" y="9" width="6" height="11" rx="2" fill="#0071e3"/></symbol>
     <symbol id="moldura" viewBox="0 0 340 230" overflow="visible">
       <path d="M8 34V8H34M306 8H332V34M332 196V222H306M34 222H8V196" fill="none" stroke="#6e6e73" stroke-width="4" stroke-linecap="round"/>
     </symbol>
+    <!-- celular à direita: no pé esquerdo, a direita é o lado de FORA visto pelo bico (foto 1) e o de DENTRO visto de trás (foto 2) -->
     <symbol id="posfrente" viewBox="0 0 340 230" overflow="visible">
       <path d="M8 172H332" stroke="#1d1d1f" stroke-width="3"/>
       <path d="M100 138H282" stroke="#0071e3" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>
-      <use href="#tras" x="22" y="94" width="66" height="79.2"/><use href="#cel" x="288" y="106" width="24" height="64"/>
+      <use href="#cel" x="288" y="106" width="24" height="64"/>
       <path d="M62 192H294" stroke="#0071e3" stroke-width="3" marker-start="url(#seta)" marker-end="url(#seta)"/>
       <text x="178" y="218" text-anchor="middle">1 metro e meio</text>
-      <text x="200" y="66" text-anchor="middle">celular na altura do</text><text x="200" y="86" text-anchor="middle">meio do tênis, reto</text>
+      <text x="200" y="36" text-anchor="middle">celular na altura do</text><text x="200" y="56" text-anchor="middle">meio do tênis, reto</text>
     </symbol>
     <symbol id="poscima" viewBox="0 0 340 230" overflow="visible">
       <path d="M8 192H332" stroke="#1d1d1f" stroke-width="3"/>
@@ -181,7 +192,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
       <figure><figcaption>Como a foto fica</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Tênis esquerdo inteiro, de lado, com o bico para a esquerda.">
         <use href="#moldura" width="340" height="230"/><use href="#lado" x="40" y="66" width="260" height="120"/>
         <path d="M104 48H52" stroke="#0071e3" stroke-width="4" marker-end="url(#seta)"/><text x="112" y="53" class="az">bico para a esquerda</text></svg></figure>
-      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Celular em pé, a um metro e meio do tênis, na altura do meio do tênis."><use href="#posfrente" width="340" height="230"/></svg></figure>
+      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Tênis esquerdo visto pelo bico, com o lado de fora virado para o celular. O celular fica em pé, a um metro e meio, na altura do meio do tênis."><use href="#frente" x="22" y="94" width="66" height="79.2"/><use href="#posfrente" width="340" height="230"/><text x="55" y="84" text-anchor="middle" class="az">bico</text></svg></figure>
     </div>
     <dl>
       <dt>Como fazer</dt><dd>Ponha o tênis esquerdo sozinho sobre uma mesa, com o lado de fora para você. Abaixe-se até o celular ficar na altura do meio do tênis.</dd>
@@ -196,7 +207,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
       <figure><figcaption>Como a foto fica</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="O mesmo tênis esquerdo inteiro, de lado, agora com o bico para a direita.">
         <use href="#moldura" width="340" height="230"/><g transform="translate(300 66) scale(-1 1)"><use href="#lado" width="260" height="120"/></g>
         <path d="M236 48H288" stroke="#0071e3" stroke-width="4" marker-end="url(#seta)"/><text x="228" y="53" text-anchor="end" class="az">bico para a direita</text></svg></figure>
-      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="Celular no mesmo lugar da foto 1: a um metro e meio, na altura do meio do tênis."><use href="#posfrente" width="340" height="230"/></svg></figure>
+      <figure><figcaption>Onde fica o celular</figcaption><svg viewBox="0 0 340 230" role="img" aria-label="O mesmo tênis, agora visto pelo calcanhar, com o lado de dentro virado para o celular. O celular fica no mesmo lugar da foto 1: a um metro e meio, na altura do meio do tênis."><use href="#tras" x="22" y="94" width="66" height="79.2"/><use href="#posfrente" width="340" height="230"/><text x="55" y="84" text-anchor="middle" class="az">calcanhar</text></svg></figure>
     </div>
     <dl>
       <dt>Como fazer</dt><dd>Fique onde está. Vire o mesmo tênis esquerdo até o outro lado ficar para você.</dd>
