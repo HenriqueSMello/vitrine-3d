@@ -304,7 +304,8 @@ model-viewer[ar-status="session-started"],model-viewer[ar-status="object-placed"
     <div class="viewer">
       <div class="grab" id="grab"></div>
       <button class="close" id="close" aria-label="Fechar">×</button>
-      <model-viewer id="mv" inert field-of-view="28deg"
+      <!-- eager: no padrão, o modelo não carrega quando a pessoa rola a ficha até as cores e este elemento sai da tela -->
+      <model-viewer id="mv" inert loading="eager" field-of-view="28deg"
         shadow-intensity="1.1" shadow-softness=".9" exposure="1.05" environment-image="neutral"
         camera-orbit="-28deg 74deg auto" min-camera-orbit="auto 10deg auto" max-camera-orbit="auto 100deg auto"
         interaction-prompt="none" ar ar-modes="webxr quick-look scene-viewer" ar-placement="floor" ar-scale="fixed">
