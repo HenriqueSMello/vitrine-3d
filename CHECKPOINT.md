@@ -1,6 +1,6 @@
 # CHECKPOINT: Vitrine 3D
 
-Atualizado em **24/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, depois este arquivo.
+Atualizado em **26/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, depois este arquivo.
 
 **Branch de base:** `main`. Mesclar publica no GitHub Pages: https://henriquesmello.github.io/vitrine-3d/. O repositório é **público**: nada de segredo nem dado de cliente.
 
@@ -10,12 +10,15 @@ Atualizado em **24/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 - PR 3, publicado em 24/12: ficha por teclado, plano B quando o modelo 3D falha, comando `tools/loja.mjs` para criar e validar lojas, 15 testes no navegador.
 - PR 5: `guia-de-fotos.html`, para o lojista fotografar sozinho (celular e A4), e avisos de foto no `tools/loja.mjs validar`.
 - Corrigido em 24/12: ao rolar até as cores, o modelo 3D nunca carregava.
+- `cobranca/`: serviço de cobrança com a Stripe (planos mensais, implantação, webhooks), separado do site. Testado só contra uma Stripe simulada; não publicado.
 
 ## O que fazer, e como
 1. **Loja piloto com fotos próprias.** Envie o `guia-de-fotos.html` ao lojista; anote onde ele teve dúvida e ajuste o guia. Depois, `node tools/loja.mjs criar <id> "<Nome>"`, fotos com fundo transparente, `validar` sem erro. Depende das fotos.
 2. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
+3. **Cobrança.** Depois do teste real no Mac, publicar o serviço: ver `cobranca/README.md`, "Antes de cobrar de verdade".
 
 ## Depende do Henrique
+- Rodar `cobranca/testar.sh` no Mac, com a chave de teste da Stripe, e decidir os preços de `cobranca/itens.mjs`.
 - Testar a câmera em iPhone e Android com pés reais: é o que destrava a venda.
 - Fotos autorizadas. As atuais são de fornecedor; por isso o `noindex` **não pode sair**.
 - Empresa e e-mail em `privacidade.html`; WhatsApp da loja de demonstração.
@@ -25,6 +28,7 @@ Atualizado em **24/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 python3 -m http.server 8000
 npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install chromium
 node --test testes/site.test.mjs
+(cd cobranca && npm ci && npm test)
 ```
 
 ## Armadilhas

@@ -1,0 +1,13 @@
+{
+  "name": "vitrine-3d-cobranca",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "catalogo": "node --env-file=.env catalogo.mjs",
+    "start": "node --env-file=.env servidor.mjs",
+    "situacao": "node --env-file=.env situacao.mjs",
+    "test": "node --test testes/*.test.mjs"
+  },
+  "dependencies": { "stripe": "23.4.0" }
+}
