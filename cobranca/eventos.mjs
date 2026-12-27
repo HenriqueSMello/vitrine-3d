@@ -5,6 +5,7 @@ const id = (x) => (typeof x === 'string' ? x : x?.id ?? null);
 
 export const EVENTOS = [
   'checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
+  'checkout.session.expired',
   'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted',
   'invoice.paid', 'invoice.payment_failed',
   'charge.refunded', 'charge.dispute.created', 'radar.early_fraud_warning.created',
@@ -14,13 +15,13 @@ export function criarTratador(stripe, db) {
   const jaVeio = db.prepare('SELECT 1 FROM eventos WHERE id = ?');
   const marcar = db.prepare('INSERT OR IGNORE INTO eventos (id) VALUES (?)');
   const gravarPedido = db.prepare(`
-    INSERT INTO pedidos (sessao, loja, item, quantidade, situacao, cliente, assinatura) VALUES (?, ?, ?, ?, ?, ?, ?)
-    ON CONFLICT (sessao) DO UPDATE SET cliente = excluded.cliente, assinatura = excluded.assinatura,
+    INSERT INTO pedidos (sessao, loja, item, quantidade, situacao, cliente, assinatura, pagamento) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT (sessao) DO UPDATE SET cliente = excluded.cliente, assinatura = excluded.assinatura, pagamento = excluded.pagamento,
       situacao = CASE WHEN pedidos.situacao = 'falhou' AND excluded.situacao = 'aguardando' THEN 'falhou' ELSE excluded.situacao END`);
   const gravarAssinatura = db.prepare(`
     INSERT INTO assinaturas (id, cliente, status, cancela_no_fim) VALUES (?, ?, ?, ?)
     ON CONFLICT (id) DO UPDATE SET status = excluded.status, cancela_no_fim = excluded.cancela_no_fim, atualizado = CURRENT_TIMESTAMP`);
-  const gravarAviso = db.prepare('INSERT OR IGNORE INTO avisos (evento, tipo, objeto, assinatura) VALUES (?, ?, ?, ?)');
+  const gravarAviso = db.prepare('INSERT OR IGNORE INTO avisos (evento, tipo, objeto, assinatura, pagamento) VALUES (?, ?, ?, ?, ?)');
 
   async function assinaturaAtual(assinatura) {
     if (!assinatura) return () => {};
@@ -43,10 +44,10 @@ export function criarTratador(stripe, db) {
     if (evento.type.startsWith('checkout.session.')) {
       const s = await stripe.checkout.sessions.retrieve(o.id);
       if (!s.metadata?.loja || !s.metadata?.item) return () => {};   // sessão de outro produto da mesma conta
-      const situacao = s.payment_status !== 'unpaid' ? 'pago' : evento.type.endsWith('failed') ? 'falhou' : 'aguardando';
+      const situacao = s.payment_status !== 'unpaid' ? 'pago' : s.status === 'expired' ? 'expirado' : evento.type.endsWith('failed') ? 'falhou' : 'aguardando';
       const assinar = await assinaturaAtual(id(s.subscription));
       return () => {
-        gravarPedido.run(s.id, s.metadata.loja, s.metadata.item, Number(s.metadata.quantidade) || 1, situacao, id(s.customer), id(s.subscription));
+        gravarPedido.run(s.id, s.metadata.loja, s.metadata.item, Number(s.metadata.quantidade) || 1, situacao, id(s.customer), id(s.subscription), id(s.payment_intent));
         assinar();
       };
     }
@@ -56,11 +57,12 @@ export function criarTratador(stripe, db) {
       const assinar = await assinaturaAtual(assinatura);
       return () => {
         assinar();
-        if (evento.type === 'invoice.payment_failed') gravarAviso.run(evento.id, evento.type, o.id, assinatura);
+        if (evento.type === 'invoice.payment_failed') gravarAviso.run(evento.id, evento.type, o.id, assinatura, null);
       };
     }
-    const assinatura = await assinaturaDoPagamento(id(o.payment_intent));
-    return () => gravarAviso.run(evento.id, evento.type, o.id, assinatura);
+    const pagamento = id(o.payment_intent);
+    const assinatura = await assinaturaDoPagamento(pagamento);
+    return () => gravarAviso.run(evento.id, evento.type, o.id, assinatura, pagamento);
   }
 
   async function tratar(evento) {

@@ -43,6 +43,8 @@ export function criarServidor({ stripe, db, segredoWebhook, url, porMinuto = 30 
     const { item, loja, quantidade } = lerPedido(new URLSearchParams((await lerCorpo(req, 4096)).toString('utf8')));
     const { data: [preco] } = await stripe.prices.list({ lookup_keys: [chaveDoPreco(item)], active: true, limit: 1 });
     if (!preco) throw new Error(`Preço de "${item}" não existe na Stripe. Rode: npm run catalogo`);
+    // A página mostra o valor de itens.mjs: nunca cobrar outro.
+    if (preco.unit_amount !== ITENS[item].valor) throw new Error(`Preço de "${item}" mudou em itens.mjs. Rode: npm run catalogo`);
     const mensal = ITENS[item].mensal;
     // Sem payment_method_types: os meios (cartão, Apple Pay, Pix) são ligados no painel da Stripe.
     const s = await stripe.checkout.sessions.create({

@@ -3,7 +3,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { criarStripe, VERSAO_API } from '../config.mjs';
-import { abrirBanco, acessoLiberado } from '../banco.mjs';
+import { abrirBanco, acessoLiberado, listarAvisos } from '../banco.mjs';
 import { criarServidor } from '../servidor.mjs';
 import { sincronizarCatalogo } from '../catalogo.mjs';
 import { ITENS } from '../itens.mjs';
@@ -141,6 +141,24 @@ test('webhook: se a Stripe falhar no meio, responde 500 e a repetição funciona
   m.quebrada = false;
   assert.equal((await avisar('evt_1', 'checkout.session.completed', { id: 'cs_1' })).status, 200);
   assert.equal(pedido().situacao, 'pago');
+});
+
+test('avisos mostram a loja, na assinatura e na implantação; sessão expirada fecha o pedido', async () => {
+  assinatura('active'); m.objetos.in_1 = fatura; m.pagamentos = [{ id: 'inpay_1', invoice: 'in_1' }];
+  sessao({ subscription: 'sub_1' }); await avisar('evt_1', 'checkout.session.completed', { id: 'cs_1' });
+  await avisar('evt_2', 'charge.refunded', { id: 'ch_1', payment_intent: 'pi_1' });
+  m.objetos.cs_2 = { ...m.objetos.cs_1, id: 'cs_2', subscription: null, payment_intent: 'pi_2', metadata: { loja: 'Loja B', item: 'implantacao', quantidade: '8' } };
+  await avisar('evt_3', 'checkout.session.completed', { id: 'cs_2' });
+  m.pagamentos = []; await avisar('evt_4', 'charge.refunded', { id: 'ch_2', payment_intent: 'pi_2' });
+  assert.deepEqual(listarAvisos(db).map((a) => `${a.objeto} ${a.loja}`), ['ch_2 Loja B', 'ch_1 Loja A']);
+  m.objetos.cs_3 = { ...m.objetos.cs_1, id: 'cs_3', subscription: null, status: 'expired', payment_status: 'unpaid' };
+  await avisar('evt_5', 'checkout.session.expired', { id: 'cs_3' });
+  assert.equal(db.prepare("SELECT situacao FROM pedidos WHERE sessao = 'cs_3'").get().situacao, 'expirado');
+});
+
+test('checkout: não cobra se o preço da página for diferente do da Stripe', async () => {
+  await sincronizarCatalogo(stripe); m.precos.find((p) => p.lookup_key === 'vitrine3d_entrada').unit_amount = 1;
+  assert.equal((await comprar({ item: 'entrada', loja: 'A' })).status, 500); assert.equal(pedido(), undefined);
 });
 
 test('configuração: chave de produção só com autorização explícita', () => {

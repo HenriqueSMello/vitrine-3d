@@ -34,7 +34,7 @@ A confirmação vem **só** do webhook, nunca da página de retorno. Os dados do
 
 ## Segredos
 
-O repositório é público. A chave fica só no `.env`, que o git ignora. Prefira uma chave restrita (`rk_`) com escrita em Produtos, Preços e Checkout Sessions, e leitura em Assinaturas, Faturas e Cobranças; se a Stripe responder 403, o erro diz qual permissão falta. Chave de produção é recusada sem `COBRANCA_PRODUCAO=sim`.
+O repositório é público. A chave fica só no `.env`, que o git ignora. Prefira uma chave restrita (`rk_`) com escrita em Produtos, Preços e Checkout Sessions, e leitura em Assinaturas, Faturas e Cobranças; se a Stripe responder 403, o erro diz qual permissão falta. O `testar.sh` usa também a Stripe CLI, que pode recusar chave restrita: nesse caso, use a `sk_test_` só para o teste. Chave de produção é recusada sem `COBRANCA_PRODUCAO=sim`.
 
 ## Antes de cobrar de verdade
 
