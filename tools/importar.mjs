@@ -7,55 +7,79 @@
 import { execFileSync } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { request as http } from 'node:http';
+import { request as https } from 'node:https';
 import { BlockList, isIP } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { pipeline } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib';
 import { regras } from '../loja.js';
 import { conferirFoto, lerWebp } from './loja.mjs';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const MB = 1024 * 1024, MAX_PAGINA = 8 * MB, MAX_FOTO = 20 * MB, MAX_FOTOS = 60, LADO_MINIMO = 400;
+const MAX_TENTATIVAS = 200, PRAZO = 10 * 60 * 1000, PRAZO_PEDIDO = 20000;
 const LADO = { lat: 1400, med: 1400, '03': 1000, '04': 1000, topL: 1000, topR: 1000 };
 const OBRIGATORIAS = ['lat', 'med', '03', '04'];
 
 // O link vem de fora: nunca pode alcançar o próprio computador nem a rede privada (inclui 100.64/10, do Tailscale).
 const internos = new BlockList();
 [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24],
-  ['192.168.0.0', 16], ['198.18.0.0', 15], ['224.0.0.0', 3]].forEach(([r, n]) => internos.addSubnet(r, n, 'ipv4'));
+  ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 3]].forEach(([r, n]) => internos.addSubnet(r, n, 'ipv4'));
 
 export function ehInterno(ip) {
   if (isIP(ip) === 4) return internos.check(ip, 'ipv4');
-  // Em IPv6, só o espaço público (2000::/3), menos os túneis que embutem um IPv4 qualquer
+  // Em IPv6, só o espaço público (2000::/3), menos os túneis que embutem um IPv4 qualquer e as faixas de documentação
   const publico = new BlockList(), tunel = new BlockList();
   publico.addSubnet('2000::', 3, 'ipv6');
   tunel.addSubnet('2002::', 16, 'ipv6'); tunel.addSubnet('2001::', 32, 'ipv6');
+  tunel.addSubnet('2001:db8::', 32, 'ipv6'); tunel.addSubnet('3fff::', 20, 'ipv6');
   return !publico.check(ip, 'ipv6') || tunel.check(ip, 'ipv6');
 }
 
+/** Devolve o link e os IPs aprovados: a conexão usa esses IPs, porque uma segunda consulta ao DNS poderia dar outro. */
 export async function conferirEndereco(url, resolver = lookup) {
   const u = new URL(url);
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error('o link precisa começar com http:// ou https://');
   if (u.username || u.password) throw new Error('o link não pode ter usuário e senha');
   const host = u.hostname.replace(/^\[|\]$/g, '');
-  const ips = isIP(host) ? [{ address: host }] : await resolver(host, { all: true });
+  const ips = isIP(host) ? [{ address: host, family: isIP(host) }] : await resolver(host, { all: true });
   if (!ips.length || ips.some((i) => ehInterno(i.address))) throw new Error(`${host} é um endereço interno, não o site de uma loja`);
-  return u;
+  return { u, ips };
 }
 
-async function baixar(url, limite, { buscar = fetch, resolver } = {}) {
+/** GET que só conecta nos IPs recebidos, sem consultar o DNS. */
+export function pedir(u, { ips, signal }) {
+  return new Promise((ok, falha) => {
+    const req = (u.protocol === 'https:' ? https : http)(u, {
+      signal, agent: false, lookup: (_, o, cb) => (o.all ? cb(null, ips) : cb(null, ips[0].address, ips[0].family)),
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; importador-de-catalogo)', 'accept-encoding': 'gzip, deflate, br' },
+    }, (res) => {
+      const abrir = { gzip: createGunzip, deflate: createInflate, br: createBrotliDecompress }[res.headers['content-encoding']];
+      const body = abrir ? pipeline(res, abrir(), () => {}) : res;
+      ok({ status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, headers: new Headers(res.headers.location ? { location: res.headers.location } : {}), body, cancelar: () => req.destroy() });
+    });
+    req.on('error', falha).end();
+  });
+}
+
+async function baixar(url, limite, { buscar = pedir, resolver, prazo } = {}) {
   for (let salto = 0, atual = url; salto < 6; salto++) {
-    const u = await conferirEndereco(atual, resolver);
-    const r = await buscar(u, { redirect: 'manual', signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; importador-de-catalogo)' } });
-    if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { await r.body?.cancel(); atual = new URL(r.headers.get('location'), u).href; continue; }
-    if (!r.ok) { await r.body?.cancel(); throw new Error(`o site respondeu ${r.status}`); }
-    const partes = []; let total = 0;
-    for await (const p of r.body ?? []) {
-      total += p.length;
-      if (total > limite) throw new Error(`passou de ${limite / MB} MB`);
-      partes.push(p);
-    }
-    return { dados: Buffer.concat(partes), url: u.href };
+    const { u, ips } = await conferirEndereco(atual, resolver);
+    const r = await buscar(u, { ips, signal: AbortSignal.any([AbortSignal.timeout(PRAZO_PEDIDO), prazo]) });
+    try {
+      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { atual = new URL(r.headers.get('location'), u).href; continue; }
+      if (!r.ok) throw new Error(`o site respondeu ${r.status}`);
+      const partes = []; let total = 0;
+      for await (const p of r.body ?? []) {
+        total += p.length;
+        if (total > limite) throw new Error(`passou de ${limite / MB} MB`);
+        partes.push(p);
+      }
+      return { dados: Buffer.concat(partes), url: u.href };
+    } finally { r.cancelar?.(); }
   }
   throw new Error('o site redireciona sem parar');
 }
@@ -65,20 +89,53 @@ const atributo = (tag, nome) => { const m = tag.match(new RegExp(`\\s${nome}\\s*
 /** Em srcset, a maior versão da mesma foto. */
 const maior = (s) => s.split(/,\s+/).map((p) => p.trim().split(/\s+/)).map(([u, t]) => [u, parseFloat(t) || 0]).sort((x, y) => y[1] - x[1])[0]?.[0];
 
+// A página vem de fora e pode ter 8 MB feitos para travar uma regex. Estas duas leituras passam uma vez só pelo texto:
+// quando falta o fim (">" ou a extensão), param em vez de tentar de novo a partir do próximo começo.
+function* tags(html) {
+  const inicio = /<(script|meta|img|source|a)(?=\s)/gi;
+  for (let m; (m = inicio.exec(html));) {
+    const fim = html.indexOf('>', inicio.lastIndex);
+    if (fim < 0) return;
+    yield { nome: m[1].toLowerCase(), tag: html.slice(m.index, fim + 1), fim: fim + 1 };
+    inicio.lastIndex = fim + 1;
+  }
+}
+function* linksDeFoto(t) {
+  for (const [trecho] of t.matchAll(/https?:\/\/[^\s"'<>\\()]+/gi)) {
+    const inicio = /https?:\/\//gi, foto = /.+?\.(?:jpe?g|png|webp)(?:\?.*)?/iy;
+    for (let m; (m = inicio.exec(trecho));) {
+      foto.lastIndex = inicio.lastIndex;
+      const f = foto.exec(trecho);
+      if (!f) break;
+      yield m[0] + f[0];
+      inicio.lastIndex = foto.lastIndex;
+    }
+  }
+}
+
 /** Endereços das fotos da página, sem repetição: primeiro as do produto (dados estruturados), depois as outras. */
 export function acharFotos(html, base) {
   const achadas = [];
   const por = (v) => { if (typeof v === 'string' && v) achadas.push(v); else if (Array.isArray(v)) v.forEach(por); else if (v && typeof v === 'object') por(v.url ?? v.contentUrl); };
   const andar = (o, n = 0) => { if (!o || typeof o !== 'object' || n > 12) return; if (!Array.isArray(o) && o.image) por(o.image); Object.values(o).forEach((v) => andar(v, n + 1)); };
-  for (const m of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) { try { andar(JSON.parse(m[1])); } catch { /* bloco malfeito: as outras fontes cobrem */ } }
-  for (const [tag] of html.matchAll(/<meta\s[^>]*>/gi)) if (/^og:image(:secure_url|:url)?$/i.test(atributo(tag, 'property') || atributo(tag, 'name'))) por(atributo(tag, 'content'));
-  for (const [tag] of html.matchAll(/<(?:img|source)\s[^>]*>/gi)) {
-    const conjunto = atributo(tag, 'srcset') || atributo(tag, 'data-srcset');
-    por(['data-zoom-image', 'data-zoom', 'data-large_image', 'data-large'].map((n) => atributo(tag, n)).find(Boolean)
-      || (conjunto && maior(conjunto)) || atributo(tag, 'data-src') || atributo(tag, 'src'));
+  const dados = [], sociais = [], imagens = [], links = [], fecha = /<\/script/gi;
+  let semFecho = false;
+  for (const { nome, tag, fim } of tags(html)) {
+    if (nome === 'script' && !semFecho && /application\/ld\+json/i.test(tag)) {
+      fecha.lastIndex = fim;
+      const f = fecha.exec(html);
+      if (f) dados.push(html.slice(fim, f.index)); else semFecho = true;
+    } else if (nome === 'meta') {
+      if (/^og:image(:secure_url|:url)?$/i.test(atributo(tag, 'property') || atributo(tag, 'name'))) sociais.push(atributo(tag, 'content'));
+    } else if (nome === 'img' || nome === 'source') {
+      const conjunto = atributo(tag, 'srcset') || atributo(tag, 'data-srcset');
+      imagens.push(['data-zoom-image', 'data-zoom', 'data-large_image', 'data-large'].map((n) => atributo(tag, n)).find(Boolean)
+        || (conjunto && maior(conjunto)) || atributo(tag, 'data-src') || atributo(tag, 'src'));
+    } else if (nome === 'a') { const h = atributo(tag, 'href'); if (/\.(jpe?g|png|webp)(\?|$)/i.test(h)) links.push(h); }
   }
-  for (const [tag] of html.matchAll(/<a\s[^>]*>/gi)) { const h = atributo(tag, 'href'); if (/\.(jpe?g|png|webp)(\?|$)/i.test(h)) por(h); }
-  for (const m of texto(html).matchAll(/https?:\/\/[^\s"'<>\\()]+?\.(?:jpe?g|png|webp)(?:\?[^\s"'<>\\()]*)?/gi)) por(m[0]);
+  for (const d of dados) { try { andar(JSON.parse(d)); } catch { /* bloco malfeito: as outras fontes cobrem */ } }
+  [sociais, imagens, links].forEach(por);
+  for (const l of linksDeFoto(texto(html))) por(l);
   const vistas = new Set(), r = [];
   for (const v of achadas) {
     let u; try { u = new URL(texto(v), base); } catch { continue; }
@@ -123,7 +180,8 @@ li{background:#fff;border-radius:14px;padding:10px}img{width:100%;height:180px;o
 }
 
 /** Baixa ou copia as fotos para uma pasta nova dentro de `destino` e devolve { pasta, fotos, ignoradas }. */
-export async function buscarFotos(origem, { destino = join(RAIZ, 'importacoes'), ...rede } = {}) {
+export async function buscarFotos(origem, { destino = join(RAIZ, 'importacoes'), tempo = PRAZO, ...rede } = {}) {
+  const prazo = rede.prazo = AbortSignal.timeout(tempo);
   let nome, itens, pegar;
   if (/^[a-z][a-z\d+.-]*:\/\//i.test(origem)) {
     const pagina = await baixar(origem, MAX_PAGINA, rede), u = new URL(pagina.url);
@@ -141,8 +199,9 @@ export async function buscarFotos(origem, { destino = join(RAIZ, 'importacoes'),
   const slug = nome.normalize('NFD').replace(/[^a-z\d]+/gi, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 60) || 'fotos';
   mkdirSync(destino, { recursive: true });
   const pasta = mkdtempSync(join(destino, `${slug}-`));
-  for (const item of itens) {
-    if (fotos.length >= MAX_FOTOS) { ignoradas.push(`${itens.length - itens.indexOf(item)} foto(s): o limite é ${MAX_FOTOS} por vez`); break; }
+  for (const [i, item] of itens.entries()) {
+    const parar = fotos.length >= MAX_FOTOS ? `o limite é ${MAX_FOTOS} por vez` : i >= MAX_TENTATIVAS ? `parei depois de ${MAX_TENTATIVAS} tentativas` : prazo.aborted && 'o tempo acabou';
+    if (parar) { ignoradas.push(`${itens.length - i} foto(s): ${parar}`); break; }
     try {
       const b = await pegar(item), f = lerFoto(b);
       if (!f) throw new Error('não é JPEG, PNG nem WebP');
@@ -154,6 +213,7 @@ export async function buscarFotos(origem, { destino = join(RAIZ, 'importacoes'),
   }
   if (!fotos.length) {
     rmSync(pasta, { recursive: true });
+    if (ignoradas.length) throw new Error(`não achei fotos que sirvam: olhei ${itens.length} arquivo(s) e nenhum serviu. Exemplos:\n  ${ignoradas.slice(0, 3).join('\n  ')}\nPeça as fotos em tamanho original à loja e use a pasta no lugar do link`);
     throw new Error('não achei fotos que sirvam. Se o site monta a página depois de abrir, peça as fotos à loja e use a pasta no lugar do link');
   }
   writeFileSync(join(pasta, 'fotos.json'), JSON.stringify({ origem, fotos }, null, 2) + '\n');
@@ -184,8 +244,31 @@ function recortarNoMac(entrada, saida, lado) {
   execFileSync(process.env.VITRINE_PYTHON || 'python3', [join(RAIZ, 'tools/webp.py'), png, saida, String(lado)], opcoes);
 }
 
-/** Recorta tudo antes de gravar: se uma foto falhar, img/ fica como estava. */
-export function usarFotos(pasta, vid, args, { raiz = RAIZ, recortar = recortarNoMac } = {}) {
+/** Troca todas as fotos ou nenhuma. As antigas ficam em uma pasta ao lado até o fim; se a volta falhar, elas continuam lá. */
+function gravarJuntas(img, prontas, mover) {
+  mkdirSync(img, { recursive: true });
+  const troca = mkdtempSync(join(img, '.troca-')), feitas = [];
+  try {
+    for (const [arq, b] of prontas) writeFileSync(join(troca, basename(arq)), b);
+    for (const [arq] of prontas) {
+      const antiga = existsSync(arq) && join(troca, `antiga-${basename(arq)}`);
+      if (antiga) mover(arq, antiga);
+      feitas.push([arq, antiga]);
+      mover(join(troca, basename(arq)), arq);
+    }
+  } catch (e) {
+    try { for (const [arq, antiga] of feitas.reverse()) { if (antiga) mover(antiga, arq); else rmSync(arq, { force: true }); } }
+    catch { throw new Error(`${e.message}. Não consegui devolver as fotos antigas; elas estão em ${troca}`); }
+    rmSync(troca, { recursive: true, force: true });
+    throw e;
+  }
+  rmSync(troca, { recursive: true, force: true });
+}
+
+/** Recorta tudo antes de gravar: se algo falhar, img/ fica como estava. */
+export function usarFotos(pasta, vid, args, { raiz = RAIZ, recortar = recortarNoMac, mover = renameSync } = {}) {
+  const estranha = args.find((a) => a.startsWith('--') && !['--autorizado', '--trocar'].includes(a));
+  if (estranha) throw new Error(`não conheço a opção ${estranha}; use --autorizado e --trocar`);
   const autorizado = args.includes('--autorizado'), trocar = args.includes('--trocar');
   if (!autorizado) throw new Error('confirme com a loja que ela pode usar as fotos e repita com --autorizado no fim');
   if (!regras.ehId(vid)) throw new Error(`"${vid ?? ''}" não serve como vid; use letras sem acento, números, _ e -`);
@@ -204,8 +287,7 @@ export function usarFotos(pasta, vid, args, { raiz = RAIZ, recortar = recortarNo
       conferirFoto(k, b).forEach((m) => avisos.push(`foto ${f.n} (${k}) ${m}`));
       prontas.push([alvo(k), b]);
     }
-    mkdirSync(join(raiz, 'img'), { recursive: true });
-    for (const [arq, b] of prontas) { writeFileSync(`${arq}.novo`, b); renameSync(`${arq}.novo`, arq); }
+    gravarJuntas(join(raiz, 'img'), prontas, mover);
   } finally { rmSync(temp, { recursive: true, force: true }); }
   return { gravadas: prontas.map(([a]) => a), avisos };
 }

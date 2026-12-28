@@ -1,12 +1,14 @@
 // Importador de fotos, sem internet e sem navegador: node --test testes/importar.test.mjs
 import assert from 'node:assert/strict';
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, renameSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { acharFotos, buscarFotos, conferirEndereco, ehInterno, lerEscolha, lerFoto, usarFotos } from '../tools/importar.mjs';
+import { gzipSync } from 'node:zlib';
+import { acharFotos, buscarFotos, conferirEndereco, ehInterno, lerEscolha, lerFoto, pedir, usarFotos } from '../tools/importar.mjs';
 
 const FOTO = fileURLToPath(new URL('../img/dunk_lat.webp', import.meta.url));
 const publico = async () => [{ address: '93.184.216.34' }];
@@ -23,6 +25,48 @@ test('recusa endereço interno, inclusive depois de redirecionar', async (t) => 
   const buscar = async (u) => { pedidos.push(String(u)); return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/segredo' } }); };
   await assert.rejects(buscarFotos('https://loja.com/', { destino: await pasta(t), buscar, resolver: publico }), /endereço interno/);
   assert.deepEqual(pedidos, ['https://loja.com/']);
+});
+
+test('conecta só no IP conferido, sem consultar o DNS de novo', async (t) => {
+  const servidor = createServer((q, s) => { s.writeHead(200, { 'content-encoding': 'gzip' }); s.end(gzipSync(`oi ${q.headers.host}`)); });
+  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
+  t.after(() => servidor.close());
+  const u = new URL(`http://loja.invalid:${servidor.address().port}/`);
+  const r = await pedir(u, { ips: [{ address: '127.0.0.1', family: 4 }], signal: AbortSignal.timeout(5000) });
+  let corpo = ''; for await (const p of r.body) corpo += p;
+  assert.equal(corpo, `oi ${u.host}`);
+  // Primeira consulta pública, as seguintes internas: o pedido leva o IP da primeira
+  let consultas = 0; const usados = [];
+  const resolver = async () => [{ address: consultas++ ? '127.0.0.1' : '93.184.216.34', family: 4 }];
+  const buscar = async (_, { ips }) => { usados.push(ips[0].address); return new Response('<img src="/a.jpg">'); };
+  await assert.rejects(buscarFotos('https://loja.com/', { destino: await pasta(t), buscar, resolver }), /não achei fotos/);
+  assert.deepEqual(usados, ['93.184.216.34']);
+});
+
+test('página feita para travar: 8 MB lidos em poucos segundos', () => {
+  const MB8 = 8 * 1024 * 1024;
+  for (const p of ['<script ', '<meta ', '<img ', '<a ', '<', 'http://a', 'http://', '<script type="application/ld+json">', '<img src="', '<img srcset=", ', '&#0', '<a href=x>']) {
+    for (const fim of ['', '>', '.jpg']) {
+      const inicio = performance.now();
+      acharFotos(p.repeat(MB8 / p.length) + fim, 'https://x.com/');
+      const s = (performance.now() - inicio) / 1000;
+      assert.ok(s < 10, `${p}…${fim} levou ${s.toFixed(1)} s`);
+    }
+  }
+});
+
+test('para depois de 200 tentativas ou quando o tempo acaba', async (t) => {
+  const destino = await pasta(t), html = Array.from({ length: 5000 }, (_, i) => `<img src="/${i}.jpg">`).join('');
+  let pedidos = 0;
+  const buscar = async (u) => { pedidos++; return new Response(u.pathname === '/' ? html : 'x'); };
+  await assert.rejects(buscarFotos('https://loja.com/', { destino, buscar, resolver: publico }), /olhei 5000 arquivo\(s\) e nenhum serviu[\s\S]*0\.jpg: não é JPEG/);
+  assert.equal(pedidos, 201);
+  pedidos = 0;
+  // O relógio do AbortSignal não segura o processo; numa busca real, a conexão segura
+  const vivo = setInterval(() => {}, 50); t.after(() => clearInterval(vivo));
+  const lento = async (u, { signal }) => { if (u.pathname === '/') return buscar(u); pedidos++; return new Promise((_, falha) => signal.addEventListener('abort', () => falha(signal.reason))); };
+  await assert.rejects(buscarFotos('https://loja.com/', { destino, buscar: lento, resolver: publico, tempo: 300 }), /não achei fotos/);
+  assert.equal(pedidos, 2);
 });
 
 test('acha as fotos do produto na página, na ordem e sem repetir', () => {
@@ -84,4 +128,13 @@ test('usar: exige autorização e escolha completa, não substitui sem pedir e n
   assert.deepEqual((await readdir(join(raiz, 'img'))).sort(), ['azul_03.webp', 'azul_04.webp', 'azul_lat.webp', 'azul_med.webp']);
   assert.throws(() => usarFotos(p, 'azul', tudo, { raiz, recortar: copiar }), /--trocar/);
   assert.equal(usarFotos(p, 'azul', [...tudo, '--trocar'], { raiz, recortar: copiar }).gravadas.length, 4);
+  assert.throws(() => usarFotos(p, 'azul', [...tudo, '--trocr'], { raiz, recortar: copiar }), /não conheço a opção --trocr/);
+  // Falha no meio da troca: voltam as quatro antigas e não sobra nada
+  const antigas = ['lat', 'med', '03', '04'].map((k) => join(raiz, 'img', `azul_${k}.webp`));
+  for (const a of antigas) await writeFile(a, `antiga ${a}`);
+  let trocas = 0;
+  const mover = (de, para) => { if (++trocas === 6) throw new Error('disco cheio'); renameSync(de, para); };
+  assert.throws(() => usarFotos(p, 'azul', [...tudo, '--trocar'], { raiz, recortar: copiar, mover }), /disco cheio/);
+  for (const a of antigas) assert.equal(await readFile(a, 'utf8'), `antiga ${a}`);
+  assert.equal((await readdir(join(raiz, 'img'))).length, 4);
 });

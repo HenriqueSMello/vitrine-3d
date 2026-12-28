@@ -30,6 +30,7 @@ node --test testes/importar.test.mjs   # sem internet e sem navegador
 ```
 
 ## Armadilhas
+- O importador olha até 200 endereços por vez, por no máximo 10 minutos, e guarda até 60 fotos.
 - Importar pelo link só funciona se as fotos estiverem no HTML da página. Site que monta tudo depois de abrir não traz nada: peça a pasta de fotos à loja.
 - Foto importada só entra com a loja autorizando (`--autorizado`). O repositório é público: o que não foi escolhido fica em `importacoes/`, fora do git.
 - O recorte leva junto caixa ou saquinho que apareça na foto. Olhe cada um.
