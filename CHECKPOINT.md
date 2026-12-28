@@ -1,6 +1,6 @@
 # CHECKPOINT: Vitrine 3D
 
-Atualizado em **24/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, depois este arquivo.
+Atualizado em **28/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, depois este arquivo.
 
 **Branch de base:** `main`. Mesclar publica no GitHub Pages: https://henriquesmello.github.io/vitrine-3d/. O repositório é **público**: nada de segredo nem dado de cliente.
 
@@ -9,10 +9,11 @@ Atualizado em **24/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 - O provador avisa que a prova é visual e a numeração se confirma com a loja.
 - PR 3, publicado em 24/12: ficha por teclado, plano B quando o modelo 3D falha, comando `tools/loja.mjs` para criar e validar lojas, 15 testes no navegador.
 - PR 5: `guia-de-fotos.html`, para o lojista fotografar sozinho (celular e A4), e avisos de foto no `tools/loja.mjs validar`.
+- `tools/importar.mjs`: traz as fotos da loja pelo link do catálogo ou por uma pasta, mostra numeradas para escolher e tira o fundo no próprio Mac, de graça.
 - Corrigido em 24/12: ao rolar até as cores, o modelo 3D nunca carregava.
 
 ## O que fazer, e como
-1. **Loja piloto com fotos próprias.** Envie o `guia-de-fotos.html` ao lojista; anote onde ele teve dúvida e ajuste o guia. Depois, `node tools/loja.mjs criar <id> "<Nome>"`, fotos com fundo transparente, `validar` sem erro. Depende das fotos.
+1. **Loja piloto com fotos próprias.** Envie o `guia-de-fotos.html` ao lojista; anote onde ele teve dúvida e ajuste o guia. Depois, `node tools/loja.mjs criar <id> "<Nome>"`, `node tools/importar.mjs buscar <link ou pasta>`, escolher, `usar`, `validar` sem erro. Depende das fotos.
 2. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
 
 ## Depende do Henrique
@@ -25,9 +26,14 @@ Atualizado em **24/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 python3 -m http.server 8000
 npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install chromium
 node --test testes/site.test.mjs
+node --test testes/importar.test.mjs   # sem internet e sem navegador
 ```
 
 ## Armadilhas
+- O importador olha até 200 endereços por vez, por no máximo 10 minutos, e guarda até 60 fotos.
+- Importar pelo link só funciona se as fotos estiverem no HTML da página. Site que monta tudo depois de abrir não traz nada: peça a pasta de fotos à loja.
+- Foto importada só entra com a loja autorizando (`--autorizado`). O repositório é público: o que não foi escolhido fica em `importacoes/`, fora do git.
+- O recorte leva junto caixa ou saquinho que apareça na foto. Olhe cada um.
 - Caminhos sempre relativos: o site roda em `/vitrine-3d/` e em `/<loja>/`.
 - O `model-viewer` precisa do `loading="eager"`. Sem ele, o modelo não carrega fora da tela.
 - Texto de cliente entra por `esc()`.
