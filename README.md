@@ -48,6 +48,14 @@ garante um bom recorte: pé trocado, foto espelhada, sobra em volta e restos de 
    direita), `<vid>_03.webp` (par visto de trás) e `<vid>_04.webp` (par visto da frente e de cima).
    Para o provador ficar fiel no cadarço e no bico, inclua também `<vid>_topL.webp` e `<vid>_topR.webp` (pé esquerdo e
    direito vistos da frente e de cima, girados até o bico ficar para cima; a `topR` só é usada junto com a `topL`).
+   Se a loja já tem fotos em um catálogo, traga pelo link ou por uma pasta e escolha pelo número:
+
+   ```bash
+   node tools/importar.mjs buscar https://loja.com.br/tenis-azul
+   node tools/importar.mjs usar importacoes/<pasta> solado-runner-azul lat=1 med=2 03=3 04=4 --autorizado
+   ```
+
+   O segundo comando tira o fundo e só roda no Mac (macOS 14 ou mais novo, com o Swift da Apple e um Python com Pillow; `VITRINE_PYTHON` aponta qual). `--autorizado` quer dizer que a loja confirmou poder usar as fotos.
 4. Rode `node tools/loja.mjs validar solado` até não haver erro e abra `?loja=solado`. No site, produto com dado
    obrigatório inválido é ignorado, com um aviso no console.
 5. Para divulgar um tênis, acrescente `#<id do produto>` ao endereço da loja: abre direto na ficha dele.
@@ -119,6 +127,7 @@ Os textos vêm de clientes. Ao inserir com `innerHTML`, passe por `esc()`; cores
 - `gen3d.js`: gera um GLB aproximado a partir das fotos laterais
 - `dims.js`: medidas e escala por numeração
 - `tools/loja.mjs`: cria e valida lojas
+- `tools/importar.mjs`: traz fotos do catálogo ou de uma pasta; usa `tools/recortar.swift` (tira o fundo) e `tools/webp.py` (apara e grava em WebP)
 - `testes/`: testes no navegador e lojas fictícias, que o site publicado não abre
 - `tools/build_models.py`: recorte de fundo e preparo das imagens
 
