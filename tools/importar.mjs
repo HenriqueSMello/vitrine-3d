@@ -57,31 +57,43 @@ export function pedir(u, { ips, signal }) {
       signal, agent: false, lookup: (_, o, cb) => (o.all ? cb(null, ips) : cb(null, ips[0].address, ips[0].family)),
       headers: { 'user-agent': 'Mozilla/5.0 (compatible; importador-de-catalogo)', 'accept-encoding': 'gzip, deflate, br' },
     }, (res) => {
-      const abrir = { gzip: createGunzip, deflate: createInflate, br: createBrotliDecompress }[res.headers['content-encoding']];
+      const abrir = { gzip: createGunzip, 'x-gzip': createGunzip, deflate: createInflate, br: createBrotliDecompress }[res.headers['content-encoding']?.trim().toLowerCase()];
       const body = abrir ? pipeline(res, abrir(), () => {}) : res;
       ok({ status: res.statusCode, ok: res.statusCode >= 200 && res.statusCode < 300, headers: new Headers(res.headers.location ? { location: res.headers.location } : {}), body, cancelar: () => req.destroy() });
     });
+    // Sem estes dois, uma resposta 101 deixaria a promessa pendente para sempre
+    req.on('upgrade', (res, conexao) => { conexao.destroy(); falha(new Error(`o site respondeu ${res.statusCode}`)); });
+    req.on('close', () => falha(new Error('o site fechou a conexão sem responder')));
     req.on('error', falha).end();
   });
 }
 
-async function baixar(url, limite, { buscar = pedir, resolver, prazo } = {}) {
-  for (let salto = 0, atual = url; salto < 6; salto++) {
-    const { u, ips } = await conferirEndereco(atual, resolver);
-    const r = await buscar(u, { ips, signal: AbortSignal.any([AbortSignal.timeout(PRAZO_PEDIDO), prazo]) });
-    try {
-      if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { atual = new URL(r.headers.get('location'), u).href; continue; }
-      if (!r.ok) throw new Error(`o site respondeu ${r.status}`);
-      const partes = []; let total = 0;
-      for await (const p of r.body ?? []) {
-        total += p.length;
-        if (total > limite) throw new Error(`passou de ${limite / MB} MB`);
-        partes.push(p);
-      }
-      return { dados: Buffer.concat(partes), url: u.href };
-    } finally { r.cancelar?.(); }
-  }
-  throw new Error('o site redireciona sem parar');
+async function baixar(url, limite, { buscar = pedir, resolver, prazo, porPedido = PRAZO_PEDIDO } = {}) {
+  // Relógio próprio: AbortSignal.any guarda só uma referência fraca ao AbortSignal.timeout, que some na coleta de lixo
+  const corte = new AbortController(), acabou = () => corte.abort(new Error('o tempo acabou'));
+  const relogio = setTimeout(() => corte.abort(new Error('o site demorou demais')), porPedido);
+  prazo.addEventListener('abort', acabou, { once: true });
+  if (prazo.aborted) acabou();
+  try {
+    for (let salto = 0, atual = url; salto < 6; salto++) {
+      const { u, ips } = await conferirEndereco(atual, resolver);
+      corte.signal.throwIfAborted();
+      const r = await buscar(u, { ips, signal: corte.signal });
+      try {
+        if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { atual = new URL(r.headers.get('location'), u).href; continue; }
+        if (!r.ok) throw new Error(`o site respondeu ${r.status}`);
+        const partes = []; let total = 0;
+        for await (const p of r.body ?? []) {
+          total += p.length;
+          if (total > limite) throw new Error(`passou de ${limite / MB} MB`);
+          partes.push(p);
+        }
+        return { dados: Buffer.concat(partes), url: u.href };
+      } finally { r.cancelar?.(); }
+    }
+    throw new Error('o site redireciona sem parar');
+  } catch (e) { throw corte.signal.aborted ? corte.signal.reason : e; }
+  finally { clearTimeout(relogio); prazo.removeEventListener('abort', acabou); }
 }
 
 const texto = (s) => s.replace(/&amp;|&#0*38;|&#x0*26;/gi, '&').replace(/\\u002f|\\\//gi, '/').replace(/\\u0026/gi, '&');
@@ -90,14 +102,23 @@ const atributo = (tag, nome) => { const m = tag.match(new RegExp(`\\s${nome}\\s*
 const maior = (s) => s.split(/,\s+/).map((p) => p.trim().split(/\s+/)).map(([u, t]) => [u, parseFloat(t) || 0]).sort((x, y) => y[1] - x[1])[0]?.[0];
 
 // A página vem de fora e pode ter 8 MB feitos para travar uma regex. Estas duas leituras passam uma vez só pelo texto:
-// quando falta o fim (">" ou a extensão), param em vez de tentar de novo a partir do próximo começo.
+// quando falta o fim (">", "</script" ou a extensão), param em vez de tentar de novo a partir do próximo começo,
+// e depois de um bloco de dados continuam do fim dele.
 function* tags(html) {
-  const inicio = /<(script|meta|img|source|a)(?=\s)/gi;
+  const inicio = /<(script|meta|img|source|a)(?=\s)/gi, fecha = /<\/script/gi;
+  let semFecho = false;
   for (let m; (m = inicio.exec(html));) {
     const fim = html.indexOf('>', inicio.lastIndex);
     if (fim < 0) return;
-    yield { nome: m[1].toLowerCase(), tag: html.slice(m.index, fim + 1), fim: fim + 1 };
+    const nome = m[1].toLowerCase(), tag = html.slice(m.index, fim + 1);
     inicio.lastIndex = fim + 1;
+    if (nome !== 'script') { yield { nome, tag }; continue; }
+    if (semFecho || !/application\/ld\+json/i.test(tag)) continue;
+    fecha.lastIndex = fim + 1;
+    const f = fecha.exec(html);
+    if (!f) { semFecho = true; continue; }
+    yield { nome: 'dados', tag: html.slice(fim + 1, f.index) };
+    inicio.lastIndex = fecha.lastIndex;
   }
 }
 function* linksDeFoto(t) {
@@ -118,14 +139,10 @@ export function acharFotos(html, base) {
   const achadas = [];
   const por = (v) => { if (typeof v === 'string' && v) achadas.push(v); else if (Array.isArray(v)) v.forEach(por); else if (v && typeof v === 'object') por(v.url ?? v.contentUrl); };
   const andar = (o, n = 0) => { if (!o || typeof o !== 'object' || n > 12) return; if (!Array.isArray(o) && o.image) por(o.image); Object.values(o).forEach((v) => andar(v, n + 1)); };
-  const dados = [], sociais = [], imagens = [], links = [], fecha = /<\/script/gi;
-  let semFecho = false;
-  for (const { nome, tag, fim } of tags(html)) {
-    if (nome === 'script' && !semFecho && /application\/ld\+json/i.test(tag)) {
-      fecha.lastIndex = fim;
-      const f = fecha.exec(html);
-      if (f) dados.push(html.slice(fim, f.index)); else semFecho = true;
-    } else if (nome === 'meta') {
+  const dados = [], sociais = [], imagens = [], links = [];
+  for (const { nome, tag } of tags(html)) {
+    if (nome === 'dados') dados.push(tag);
+    else if (nome === 'meta') {
       if (/^og:image(:secure_url|:url)?$/i.test(atributo(tag, 'property') || atributo(tag, 'name'))) sociais.push(atributo(tag, 'content'));
     } else if (nome === 'img' || nome === 'source') {
       const conjunto = atributo(tag, 'srcset') || atributo(tag, 'data-srcset');
@@ -196,12 +213,14 @@ export async function buscarFotos(origem, { destino = join(RAIZ, 'importacoes'),
     pegar = async (f) => { if (statSync(f).size > MAX_FOTO) throw new Error('grande demais'); return readFileSync(f); };
   }
   const fotos = [], ignoradas = [];
+  let olhadas = 0;
   const slug = nome.normalize('NFD').replace(/[^a-z\d]+/gi, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 60) || 'fotos';
   mkdirSync(destino, { recursive: true });
   const pasta = mkdtempSync(join(destino, `${slug}-`));
   for (const [i, item] of itens.entries()) {
     const parar = fotos.length >= MAX_FOTOS ? `o limite é ${MAX_FOTOS} por vez` : i >= MAX_TENTATIVAS ? `parei depois de ${MAX_TENTATIVAS} tentativas` : prazo.aborted && 'o tempo acabou';
     if (parar) { ignoradas.push(`${itens.length - i} foto(s): ${parar}`); break; }
+    olhadas++;
     try {
       const b = await pegar(item), f = lerFoto(b);
       if (!f) throw new Error('não é JPEG, PNG nem WebP');
@@ -213,7 +232,7 @@ export async function buscarFotos(origem, { destino = join(RAIZ, 'importacoes'),
   }
   if (!fotos.length) {
     rmSync(pasta, { recursive: true });
-    if (ignoradas.length) throw new Error(`não achei fotos que sirvam: olhei ${itens.length} arquivo(s) e nenhum serviu. Exemplos:\n  ${ignoradas.slice(0, 3).join('\n  ')}\nPeça as fotos em tamanho original à loja e use a pasta no lugar do link`);
+    if (ignoradas.length) throw new Error(`não achei fotos que sirvam: olhei ${olhadas} de ${itens.length} arquivo(s) e nenhum serviu. Exemplos:\n  ${ignoradas.slice(0, 3).join('\n  ')}\nPeça as fotos em tamanho original à loja e use a pasta no lugar do link`);
     throw new Error('não achei fotos que sirvam. Se o site monta a página depois de abrir, peça as fotos à loja e use a pasta no lugar do link');
   }
   writeFileSync(join(pasta, 'fotos.json'), JSON.stringify({ origem, fotos }, null, 2) + '\n');

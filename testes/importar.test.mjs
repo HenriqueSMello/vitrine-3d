@@ -4,9 +4,12 @@ import { copyFileSync, renameSync } from 'node:fs';
 import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
+import { createServer as createTcp } from 'node:net';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
 import { acharFotos, buscarFotos, conferirEndereco, ehInterno, lerEscolha, lerFoto, pedir, usarFotos } from '../tools/importar.mjs';
 
@@ -28,7 +31,7 @@ test('recusa endereço interno, inclusive depois de redirecionar', async (t) => 
 });
 
 test('conecta só no IP conferido, sem consultar o DNS de novo', async (t) => {
-  const servidor = createServer((q, s) => { s.writeHead(200, { 'content-encoding': 'gzip' }); s.end(gzipSync(`oi ${q.headers.host}`)); });
+  const servidor = createServer((q, s) => { s.writeHead(200, { 'content-encoding': 'GZIP' }); s.end(gzipSync(`oi ${q.headers.host}`)); });
   await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
   t.after(() => servidor.close());
   const u = new URL(`http://loja.invalid:${servidor.address().port}/`);
@@ -46,7 +49,7 @@ test('conecta só no IP conferido, sem consultar o DNS de novo', async (t) => {
 test('página feita para travar: 8 MB lidos em poucos segundos', () => {
   const MB8 = 8 * 1024 * 1024;
   for (const p of ['<script ', '<meta ', '<img ', '<a ', '<', 'http://a', 'http://', '<script type="application/ld+json">', '<img src="', '<img srcset=", ', '&#0', '<a href=x>']) {
-    for (const fim of ['', '>', '.jpg']) {
+    for (const fim of ['', '>', '.jpg', '</script>', '"></script>']) {
       const inicio = performance.now();
       acharFotos(p.repeat(MB8 / p.length) + fim, 'https://x.com/');
       const s = (performance.now() - inicio) / 1000;
@@ -59,14 +62,35 @@ test('para depois de 200 tentativas ou quando o tempo acaba', async (t) => {
   const destino = await pasta(t), html = Array.from({ length: 5000 }, (_, i) => `<img src="/${i}.jpg">`).join('');
   let pedidos = 0;
   const buscar = async (u) => { pedidos++; return new Response(u.pathname === '/' ? html : 'x'); };
-  await assert.rejects(buscarFotos('https://loja.com/', { destino, buscar, resolver: publico }), /olhei 5000 arquivo\(s\) e nenhum serviu[\s\S]*0\.jpg: não é JPEG/);
+  await assert.rejects(buscarFotos('https://loja.com/', { destino, buscar, resolver: publico }), /olhei 200 de 5000 arquivo\(s\) e nenhum serviu[\s\S]*0\.jpg: não é JPEG/);
   assert.equal(pedidos, 201);
   pedidos = 0;
-  // O relógio do AbortSignal não segura o processo; numa busca real, a conexão segura
-  const vivo = setInterval(() => {}, 50); t.after(() => clearInterval(vivo));
   const lento = async (u, { signal }) => { if (u.pathname === '/') return buscar(u); pedidos++; return new Promise((_, falha) => signal.addEventListener('abort', () => falha(signal.reason))); };
   await assert.rejects(buscarFotos('https://loja.com/', { destino, buscar: lento, resolver: publico, tempo: 300 }), /não achei fotos/);
   assert.equal(pedidos, 2);
+});
+
+test('site que pinga dados é cortado e resposta 101 não prende o comando', async (t) => {
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc'), coleta = setInterval(gc, 40);
+  const servidor = createTcp((c) => {
+    c.on('error', () => {});
+    c.once('data', (d) => {
+      if (/ \/101\.jpg/.test(d)) return c.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: x\r\n\r\n');
+      if (/ \/muda\.jpg/.test(d)) return c.end();
+      const html = '<img src="/101.jpg"><img src="/muda.jpg"><img src="/lenta.jpg">';
+      if (/ \/ /.test(d)) return c.end(`HTTP/1.1 200 OK\r\nContent-Length: ${html.length}\r\nConnection: close\r\n\r\n${html}`);
+      c.write('HTTP/1.1 200 OK\r\nContent-Length: 100000\r\n\r\n');
+      const pinga = setInterval(() => c.write('x'), 50); c.on('close', () => clearInterval(pinga));
+    });
+  });
+  await new Promise((ok) => servidor.listen(0, '127.0.0.1', ok));
+  t.after(() => { clearInterval(coleta); servidor.close(); });
+  const buscar = (u, o) => pedir(new URL(`http://loja.invalid:${servidor.address().port}${u.pathname}`), { ...o, ips: [{ address: '127.0.0.1', family: 4 }] });
+  const inicio = performance.now();
+  await assert.rejects(buscarFotos('http://loja.com/', { destino: await pasta(t), buscar, resolver: publico, porPedido: 600 }),
+    /101\.jpg: o site respondeu 101[\s\S]*muda\.jpg: [\s\S]*lenta\.jpg: o site demorou demais/);
+  assert.ok(performance.now() - inicio < 5000);
 });
 
 test('acha as fotos do produto na página, na ordem e sem repetir', () => {
