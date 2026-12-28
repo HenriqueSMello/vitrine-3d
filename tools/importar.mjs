@@ -117,7 +117,7 @@ function paginaDeEscolha(origem, fotos, pasta) {
 <style>body{font:16px system-ui;margin:24px;background:#f5f5f7;color:#1d1d1f}ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
 li{background:#fff;border-radius:14px;padding:10px}img{width:100%;height:180px;object-fit:contain}b{font-size:22px}code{background:#fff;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}</style>
 <h1>Escolha as fotos pelo número</h1><p>Origem: ${esc(origem)}</p>
-<p><b>lat</b>: lado de fora, bico para a esquerda. <b>med</b>: lado de dentro, bico para a direita. <b>03</b> e <b>04</b>: outros ângulos. <b>topL</b> e <b>topR</b> (opcionais): de cima, bico para cima.</p>
+<p><b>lat</b>: pé esquerdo, lado de fora, bico para a esquerda. <b>med</b>: o mesmo pé, lado de dentro, bico para a direita. <b>03</b>: o par visto de trás. <b>04</b>: o par visto da frente e de cima. <b>topL</b> e <b>topR</b> (opcionais): pé esquerdo e direito de cima, bico para cima.</p>
 <p>Depois rode: <code>node tools/importar.mjs usar ${esc(pasta)} &lt;vid&gt; lat=1 med=2 03=3 04=4 --autorizado</code></p>
 <ol>${fotos.map((f) => `<li><img src="${esc(f.arquivo)}" alt="Foto ${f.n}"><b>${f.n}</b> · ${f.largura} x ${f.altura}</li>`).join('')}</ol></html>\n`;
 }
