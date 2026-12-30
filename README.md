@@ -60,6 +60,13 @@ garante um bom recorte: pé trocado, foto espelhada, sobra em volta e restos de 
    obrigatório inválido é ignorado, com um aviso no console.
 5. Para divulgar um tênis, acrescente `#<id do produto>` ao endereço da loja: abre direto na ficha dele.
 
+## Importar do Mercado Livre
+
+O lojista conecta a conta do Mercado Livre em `lojista.html` e escolhe os anúncios; a Vitrine traz título, preço,
+estoque, link e fotos (com o fundo branco retirado) e monta a loja. Isso precisa do **servidor da Vitrine** na VPS
+(`servidor/`), que guarda os tokens e os catálogos importados fora do git. No GitHub Pages o painel só mostra um aviso.
+Como funciona, modo simulado e como publicar: `servidor/README.md`.
+
 ## Formato do `loja.json`
 
 ```json
@@ -107,11 +114,13 @@ garante um bom recorte: pé trocado, foto espelhada, sobra em volta e restos de 
 | `nick`, `sku`, `colors` | não | por cor; vão na mensagem do WhatsApp (`nick`, `sku`) e nas bolinhas do cartão (`colors`) |
 | `modelo3d.espaco` | não | GLB para "Ver no seu espaço", no tamanho BR 41; sem ele o modelo é gerado das fotos no navegador |
 | `modelo3d.pe` | não | GLB preparado para o provador no pé; sem ele o tênis é gerado das fotos (`foot3d.js`) |
+| `estoque` | não | por produto, inteiro; vem da importação do Mercado Livre. Com `0`, a ficha mostra "Esgotado no momento" |
+| `link` | não | por produto; link `https` do anúncio no Mercado Livre (outros endereços são ignorados). A ficha mostra "Ver este anúncio no Mercado Livre" |
 
 Na demo, `nick`, `sku` e `colors` também aparecem no nível do produto; o site usa os da primeira variante.
 
 Medidas reais por modelo ficam em `dims.js`, pelo `id` do produto; ids sem medida usam as do New Balance 550.
-A numeração exibida é fixa, de 36 a 43, e não há controle de estoque: a loja confirma pelo WhatsApp.
+A numeração exibida é fixa, de 36 a 43, e não há controle de estoque por tamanho: a loja confirma pelo WhatsApp.
 
 Os textos vêm de clientes. Ao inserir com `innerHTML`, passe por `esc()`; cores, caminhos e ids já saem validados de `loja.js`.
 
@@ -130,6 +139,8 @@ Os textos vêm de clientes. Ao inserir com `innerHTML`, passe por `esc()`; cores
 - `tools/importar.mjs`: traz fotos do catálogo ou de uma pasta; usa `tools/recortar.swift` (tira o fundo) e `tools/webp.py` (apara e grava em WebP)
 - `testes/`: testes no navegador e lojas fictícias, que o site publicado não abre
 - `tools/build_models.py`: recorte de fundo e preparo das imagens
+- `lojista.html`: painel do lojista (conectar o Mercado Livre e importar anúncios); só funciona com o servidor
+- `servidor/`: servidor da VPS (site + catálogos importados + Mercado Livre); ver `servidor/README.md`
 
 ## Testes
 
@@ -138,6 +149,7 @@ O site não tem etapa de build; só os testes usam o Playwright:
 ```bash
 npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright install chromium   # só na primeira vez
 node --test testes/site.test.mjs
+(cd servidor && npm ci) && node --test testes/mercadolivre.test.mjs testes/painel.test.mjs   # Mercado Livre falso, sem internet
 ```
 
 Sobem um servidor próprio, que imita o GitHub Pages (`/vitrine-3d/`) e o endereço por loja (`/<loja>/`), e conferem catálogo,

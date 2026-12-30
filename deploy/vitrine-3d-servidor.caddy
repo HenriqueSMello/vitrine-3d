@@ -1,0 +1,8 @@
+# Trecho para o bloco do site que JÁ EXISTE no Caddy da VPS (srv2212175.hstgr.cloud, o da rifa).
+# Não é um site novo: cole estas linhas DENTRO do bloco "srv2212175.hstgr.cloud { ... }", no começo.
+# O resto do bloco (rifa) não muda. Ver servidor/README.md, "Publicar na VPS".
+	redir /vitrine-3d /vitrine-3d/
+	handle /vitrine-3d/* {
+		# O servidor da Vitrine põe os próprios cabeçalhos de segurança (CSP, nosniff etc.).
+		reverse_proxy 127.0.0.1:3005
+	}
