@@ -14,12 +14,16 @@ Atualizado em **28/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 
 ## O que fazer, e como
 1. **Loja piloto com fotos próprias.** Envie o `guia-de-fotos.html` ao lojista; anote onde ele teve dúvida e ajuste o guia. Depois, `node tools/loja.mjs criar <id> "<Nome>"`, `node tools/importar.mjs buscar <link ou pasta>`, escolher, `usar`, `validar` sem erro. Depende das fotos.
-2. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
+2. **Upload de fotos pelo próprio lojista (prioridade do Henrique, 30/12).** Tela em que o lojista sobe as fotos que tirou dos produtos. Sem caixa de confirmação: quem responde pelas fotos é o lojista (decisão do Henrique, 30/12). Hoje a importação só roda por comando no Mac. Passa pelo fluxo de personas.
+3. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
 
 ## Depende do Henrique
 - Testar a câmera em iPhone e Android com pés reais: é o que destrava a venda.
-- Fotos autorizadas. As atuais são de fornecedor; por isso o `noindex` **não pode sair**.
+- Fotos: o Henrique disse em 30/12 que as atuais vêm da plataforma do fornecedor, com acesso dado a ele, e que a permissão está ok. Tirar o `noindex` é mudança à parte, por PR.
 - Empresa e e-mail em `privacidade.html`; WhatsApp da loja de demonstração.
+
+## Integração com o Mercado Livre (em desenvolvimento, PR 9)
+- **Integração com o Mercado Livre:** o lojista conecta a conta pelo login oficial (OAuth) e a Vitrine importa os anúncios dele (título, preço, estoque, fotos) pela API `/users/$USER_ID/items/search`. Exige cadastrar a Vitrine como aplicativo no portal de desenvolvedores do Mercado Livre, no nome do Henrique. Só os anúncios do próprio lojista. Pedido do Henrique em 30/12/2026: fazer agora (substituiu a anotação anterior, que deixava só como possibilidade). Lojista que vende em outra plataforma faz login nela para trazer as fotos; quem não tem plataforma fotografa e faz o upload.
 
 ## Comandos
 ```bash
