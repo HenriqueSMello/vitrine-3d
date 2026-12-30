@@ -31,7 +31,7 @@ export function criarServidor({ config, db, ml, cofre, raizSite = RAIZ_SITE, ago
   const imgPainel = config.hostsFotos.map((h) => ` https://${h} https://*.${h}${config.simulado ? ` http://${h}:*` : ''}`).join('');
   const cookieBase = `Path=${base || '/'}; HttpOnly; SameSite=Lax${config.seguro ? '; Secure' : ''}`;
   const renovando = new Map(), anuncios = new Map(), filas = new Map();
-  let janela = 0, usados = 0;
+  let janela = 0, usados = new Map();
 
   const q = {
     pendente: db.prepare('INSERT INTO pendentes (estado, verificador, convite, criado) VALUES (?, ?, ?, ?)'),
@@ -261,10 +261,25 @@ export function criarServidor({ config, db, ml, cofre, raizSite = RAIZ_SITE, ago
     json(res, 200, { ok: true }, { 'Set-Cookie': cookie('vitrine_sessao', '', 0) });
   }
 
+  /**
+   * Quem conta no limite por minuto: a conta da sessão válida ou, sem sessão, o IP. Atrás do Caddy (pedido de
+   * 127.0.0.1) o IP é o último do X-Forwarded-For, o que o próprio Caddy acrescentou; de fora, o cabeçalho é ignorado.
+   */
+  function quemPede(req) {
+    const u = usuarioDaSessao(req);
+    if (u) return `conta:${u}`;
+    const ip = String(req.socket.remoteAddress ?? '').replace(/^::ffff:/, '');
+    const local = ip === '127.0.0.1' || ip === '::1';
+    const encaminhado = local && String(req.headers['x-forwarded-for'] ?? '').split(',').map((x) => x.trim()).filter(Boolean).at(-1);
+    return `ip:${encaminhado || ip}`;
+  }
+
   async function api(req, res, caminho, url) {
     const minuto = Math.floor(agora() / 60000);
-    if (minuto !== janela) { janela = minuto; usados = 0; }
-    if (++usados > porMinuto) throw new ErroDoCliente('Muitos pedidos agora. Tente de novo em um minuto.', 429);
+    if (minuto !== janela) { janela = minuto; usados = new Map(); }
+    const quem = quemPede(req), n = (usados.get(quem) ?? 0) + 1;
+    usados.set(quem, n);
+    if (n > porMinuto) throw new ErroDoCliente('Muitos pedidos agora. Tente de novo em um minuto.', 429);
     const m = req.method, imp = caminho.match(/^\/api\/lojas\/([^/]+)\/importar$/);
     if (m === 'GET' && caminho === '/api/ml/conectar') return conectar(req, res, url);
     if (m === 'GET' && caminho === '/api/ml/retorno') return retorno(req, res, url);

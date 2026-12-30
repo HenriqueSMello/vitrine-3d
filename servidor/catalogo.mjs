@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { RESERVADOS, regras } from '../loja.js';
 import { validarLoja } from '../tools/loja.mjs';
-import { LADO, OBRIGATORIAS, baixarFoto, tratarFoto } from './fotos.mjs';
+import { ErroDaFoto, LADO, OBRIGATORIAS, baixarFoto, tratarFoto } from './fotos.mjs';
 
 const NOMES = { lat: 'Lado de fora', med: 'Lado de dentro', '03': 'De trás', '04': 'De cima', topL: 'Pé esquerdo de cima', topR: 'Pé direito de cima' };
 
@@ -67,7 +67,14 @@ export async function importarAnuncio({ dados, loja, nome, anuncio, escolha, opc
     let b;
     try { b = await baixarFoto(anuncio.fotos[n - 1].url, opcoesFoto); }
     catch (e) { throw new Error(`${NOMES[k]} (foto ${n}): ${e.message}`); }
-    const { webp, avisos: a } = await tratarFoto(b, LADO[k]);
+    let t;
+    try { t = await tratarFoto(b, LADO[k]); }
+    catch (e) {
+      // O sharp fala inglês ("VipsJpeg: premature end of JPEG image"): o lojista recebe o que fazer, o log guarda o original.
+      if (!(e instanceof ErroDaFoto)) console.error(`Foto ${n} de ${anuncio.id} não abriu:`, e.message);
+      throw new Error(`${NOMES[k]} (foto ${n}): ${e instanceof ErroDaFoto ? e.message : 'o arquivo da foto parece danificado; troque a foto no anúncio do Mercado Livre'}`);
+    }
+    const { webp, avisos: a } = t;
     a.forEach((m) => avisos.push(`${NOMES[k]} (foto ${n}): ${m}`));
     prontas.push([`${vid}_${k}.webp`, webp]);
   }

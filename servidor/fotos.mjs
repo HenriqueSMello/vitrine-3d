@@ -10,6 +10,9 @@ export const MAX_FOTO = 20 * MB, LADO_MINIMO = 400;
 export const LADO = { lat: 1400, med: 1400, '03': 1000, '04': 1000, topL: 1000, topR: 1000 };
 export const OBRIGATORIAS = ['lat', 'med', '03', '04'];
 
+/** Problema da foto já explicado em português, para o lojista. Qualquer outro erro do tratamento vem do sharp, em inglês. */
+export class ErroDaFoto extends Error {}
+
 /** Só baixa de hosts da lista (por padrão, *.mlstatic.com), sem seguir redirecionamento. */
 export function conferirLinkDeFoto(url, hosts, { aceitarHttp = false } = {}) {
   let u;
@@ -72,7 +75,7 @@ export async function tratarFoto(entrada, lado) {
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
   }
   const avisos = [];
-  if (x1 < 0) throw new Error('a foto é toda branca: não sobrou tênis depois de tirar o fundo');
+  if (x1 < 0) throw new ErroDaFoto('a foto é toda branca: não sobrou tênis depois de tirar o fundo');
   if (fim / n < 0.05) avisos.push('o fundo não é branco; ele vai aparecer no modelo 3D. Prefira uma foto com fundo branco');
   // 2 pixels de folga: o recorte rente demais come a borda do tênis
   x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w - 1, x1 + 2); y1 = Math.min(h - 1, y1 + 2);

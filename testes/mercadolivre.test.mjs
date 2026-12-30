@@ -302,3 +302,66 @@ test('banco: abre de novo sem perder nada (migração idempotente)', (t) => {
     assert.ok(new DatabaseSync(arq));
   });
 });
+
+test('login: state com mais de 10 minutos volta com erro=estado e não guarda nada', async (t) => {
+  let relogio = Date.now();
+  const e = await ambiente(t, { extras: { agora: () => relogio } });
+  const nav = navegador(e.origem);
+  const r1 = await nav.pedir(`${e.site}/api/ml/conectar?convite=${e.codigo}`);
+  const volta = (await fetch(r1.headers.get('location'), { redirect: 'manual' })).headers.get('location');
+  relogio += 10 * 60 * 1000 + 1000;   // 10 min e 1 s depois
+  const { url } = await nav.ir(volta);
+  assert.equal(new URL(url).searchParams.get('erro'), 'estado');
+  for (const tabela of ['contas', 'sessoes', 'lojas', 'pendentes']) assert.equal(e.db.prepare(`SELECT count(*) AS n FROM ${tabela}`).get().n, 0, tabela);
+  assert.equal(e.db.prepare('SELECT usado FROM convites').get().usado, null, 'o convite continua valendo');
+  assert.ok(!nav.jar.has('vitrine_sessao') && !nav.jar.has('vitrine_estado'));
+  assert.equal((await nav.json(`${e.site}/api/eu`)).status, 401);
+  // Dentro dos 10 minutos, o mesmo caminho entra
+  assert.equal((await entrar(e)).url.search, '');
+});
+
+test('limite por minuto: conta por sessão ou por IP, e um cliente não trava os outros', async (t) => {
+  let relogio = Date.now();
+  const e = await ambiente(t, { extras: { porMinuto: 5, agora: () => relogio } });
+  const { nav: lojista } = await entrar(e);   // conectar e retorno contam para o IP local, sem sessão
+  // Visitante (atrás do Caddy, pelo X-Forwarded-For) gasta o limite dele
+  const visitante = navegador(e.origem);
+  const doVisitante = { 'x-forwarded-for': '203.0.113.7' };
+  const rs = [];
+  for (let i = 0; i < 6; i++) rs.push((await visitante.pedir(`${e.site}/api/eu`, { headers: doVisitante })).status);
+  assert.deepEqual(rs, [401, 401, 401, 401, 401, 429]);
+  // Outro visitante e o lojista logado continuam
+  assert.equal((await visitante.pedir(`${e.site}/api/eu`, { headers: { 'x-forwarded-for': '198.51.100.9' } })).status, 401);
+  assert.equal((await lojista.json(`${e.site}/api/eu`, undefined)).status, 200);
+  // Cookie de sessão inventado não abre uma conta nova no limite: conta pelo IP
+  assert.equal((await visitante.pedir(`${e.site}/api/eu`, { headers: { ...doVisitante, cookie: 'vitrine_sessao=inventada' } })).status, 429);
+  // O lojista também tem o limite dele, que não afeta o visitante novo
+  for (let i = 0; i < 4; i++) await lojista.json(`${e.site}/api/eu`);
+  assert.equal((await lojista.json(`${e.site}/api/eu`)).status, 429);
+  assert.equal((await visitante.pedir(`${e.site}/api/eu`, { headers: { 'x-forwarded-for': '192.0.2.1' } })).status, 401);
+  // No minuto seguinte, todos voltam
+  relogio += 60 * 1000;
+  assert.equal((await visitante.pedir(`${e.site}/api/eu`, { headers: doVisitante })).status, 401);
+  assert.equal((await lojista.json(`${e.site}/api/eu`)).status, 200);
+});
+
+test('importar: foto corrompida volta em português, sem a mensagem do sharp, e nada entra', async (t) => {
+  const e = await ambiente(t, { itens: 1 });
+  const quebrada = FOTOS[0].subarray(0, Math.floor(FOTOS[0].length * 0.6));   // JPEG cortado: o cabeçalho passa, a imagem não abre
+  await assert.rejects(sharp(quebrada).raw().toBuffer(), /JPEG|premature/i, 'o sharp de fato falha com esta foto');
+  e.lojista.itens.push(anuncioFalso({ id: 'MLB1500', vendedor: e.lojista.id, fotos: [quebrada, ...FOTOS.slice(1, 4)].map((b, k) => e.ml.foto(`MLB1500-${k}.jpg`, b)) }));
+  const { nav } = await entrar(e);
+  const erroOriginal = console.error; const logs = [];
+  console.error = (...a) => logs.push(a.join(' '));
+  t.after(() => { console.error = erroOriginal; });
+  const r = await nav.json(`${e.site}/api/lojas/loja-teste/importar`, { anuncios: [{ id: 'MLB1500' }] });
+  console.error = erroOriginal;
+  assert.equal(r.status, 422);
+  const { erros } = await r.json();
+  assert.equal(erros.length, 1);
+  assert.equal(erros[0].mensagem, 'Lado de fora (foto 1): o arquivo da foto parece danificado; troque a foto no anúncio do Mercado Livre');
+  assert.doesNotMatch(erros[0].mensagem, /Vips|premature|JPEG image/);
+  assert.ok(logs.some((l) => l.includes('MLB1500')), 'o erro original fica no log do servidor');
+  assert.ok(!existsSync(join(e.dados, 'lojas/loja-teste/loja.json')));
+  assert.ok(!existsSync(join(e.dados, 'img/loja-teste-mlb1500_lat.webp')));
+});
