@@ -14,7 +14,7 @@ Atualizado em **28/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 
 ## O que fazer, e como
 1. **Loja piloto com fotos próprias.** Envie o `guia-de-fotos.html` ao lojista; anote onde ele teve dúvida e ajuste o guia. Depois, `node tools/loja.mjs criar <id> "<Nome>"`, `node tools/importar.mjs buscar <link ou pasta>`, escolher, `usar`, `validar` sem erro. Depende das fotos.
-2. **Upload de fotos pelo próprio lojista (prioridade do Henrique, 30/12).** Tela em que o lojista sobe as fotos que tirou dos produtos e confirma que pode usá-las. Hoje a importação só roda por comando no Mac. Passa pelo fluxo de personas.
+2. **Upload de fotos pelo próprio lojista (prioridade do Henrique, 30/12).** Tela em que o lojista sobe as fotos que tirou dos produtos Sem caixa de confirmação: quem responde pelas fotos é o lojista (decisão do Henrique, 30/12). Hoje a importação só roda por comando no Mac. Passa pelo fluxo de personas.
 3. **Endereço próprio.** Só depois de o Henrique comprar o domínio. `deploy/` já tem o roteiro.
 
 ## Depende do Henrique
