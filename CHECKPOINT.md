@@ -22,8 +22,8 @@ Atualizado em **28/12/2026** pelo Claude. Ordem de leitura: `~/dev/HANDOFF.md`, 
 - Fotos: o Henrique disse em 30/12 que as atuais vêm da plataforma do fornecedor, com acesso dado a ele, e que a permissão está ok. Tirar o `noindex` é mudança à parte, por PR.
 - Empresa e e-mail em `privacidade.html`; WhatsApp da loja de demonstração.
 
-## Possibilidade futura (não desenvolver agora)
-- **Integração com o Mercado Livre:** o lojista conecta a conta pelo login oficial (OAuth) e a Vitrine importa os anúncios dele (título, preço, estoque, fotos) pela API `/users/$USER_ID/items/search`. Exige cadastrar a Vitrine como aplicativo no portal de desenvolvedores do Mercado Livre, no nome do Henrique. Só os anúncios do próprio lojista.
+## Integração com o Mercado Livre (em desenvolvimento, PR 9)
+- **Integração com o Mercado Livre:** o lojista conecta a conta pelo login oficial (OAuth) e a Vitrine importa os anúncios dele (título, preço, estoque, fotos) pela API `/users/$USER_ID/items/search`. Exige cadastrar a Vitrine como aplicativo no portal de desenvolvedores do Mercado Livre, no nome do Henrique. Só os anúncios do próprio lojista. Pedido do Henrique em 30/12/2026: fazer agora (substituiu a anotação anterior, que deixava só como possibilidade). Lojista que vende em outra plataforma faz login nela para trazer as fotos; quem não tem plataforma fotografa e faz o upload.
 
 ## Comandos
 ```bash
