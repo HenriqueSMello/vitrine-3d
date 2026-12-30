@@ -32,7 +32,7 @@ npm install --no-save --no-package-lock playwright@1.63.0 && npx playwright inst
 node --test testes/site.test.mjs
 node --test testes/importar.test.mjs   # sem internet e sem navegador
 (cd servidor && npm ci) && node --test testes/mercadolivre.test.mjs testes/painel.test.mjs   # Mercado Livre falso
-cd servidor && npm run simulado        # painel inteiro sem credenciais, em http://localhost:3005
+cd servidor && npm run simulado        # painel inteiro sem credenciais, em http://localhost:3006
 ```
 
 ## Armadilhas

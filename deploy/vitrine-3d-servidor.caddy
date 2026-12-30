@@ -4,5 +4,5 @@
 	redir /vitrine-3d /vitrine-3d/
 	handle /vitrine-3d/* {
 		# O servidor da Vitrine põe os próprios cabeçalhos de segurança (CSP, nosniff etc.).
-		reverse_proxy 127.0.0.1:3005
+		reverse_proxy 127.0.0.1:3006
 	}

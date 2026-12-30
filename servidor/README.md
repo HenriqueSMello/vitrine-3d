@@ -25,7 +25,7 @@ O token dura 6 horas. Antes de vencer, o servidor renova pelo `refresh_token`, u
 
 ```bash
 cd servidor && npm ci
-npm run simulado        # abre um Mercado Livre falso e mostra o link do painel em http://localhost:3005
+npm run simulado        # abre um Mercado Livre falso e mostra o link do painel em http://localhost:3006
 ```
 
 Os testes usam o mesmo Mercado Livre falso (`ml-falso.mjs`), sem internet:
@@ -52,12 +52,18 @@ Uma vez:
 ssh jarvis-vps
 cd ~/vitrine-3d && git pull --ff-only && cd servidor && npm ci --omit=dev   # confira o caminho real com: systemctl cat vitrine-3d
 node --version                                    # 22.13 ou mais novo
-cp .env.exemplo .env && chmod 600 .env && nano .env   # App ID, Secret Key e: openssl rand -hex 32 para VITRINE_CHAVE
+cp .env.exemplo .env && chmod 600 .env && nano .env   # App ID, Secret Key, openssl rand -hex 32 para VITRINE_CHAVE e troque <usuario>
 mkdir -p ~/dados/vitrine-3d && chmod 700 ~/dados/vitrine-3d
-sudo install -m 644 ../deploy/vitrine-3d-servidor.service /etc/systemd/system/
+sudo ss -ltnp | grep :3006                        # ANTES de subir: não pode sair nada (porta livre)
+sed "s/<usuario>/$(id -un)/g" ../deploy/vitrine-3d-servidor.service | sudo tee /etc/systemd/system/vitrine-3d-servidor.service >/dev/null
+grep -c '<usuario>' /etc/systemd/system/vitrine-3d-servidor.service   # 0 (nenhum marcador sobrou)
 sudo systemctl daemon-reload && sudo systemctl enable --now vitrine-3d-servidor
-curl -sI http://127.0.0.1:3005/vitrine-3d/ | head -1    # HTTP/1.1 200 OK
+systemctl is-active vitrine-3d-servidor           # active
+curl -s http://127.0.0.1:3006/vitrine-3d/lojista.html | grep -c "Painel do lojista"   # 1 ou mais: quem responde é a Vitrine
 ```
+
+Se o `ss` mostrar alguma coisa na 3006, **não suba**: escolha outra porta livre e troque em `PORTA` no `.env` e no
+`reverse_proxy` do trecho do Caddy. Um `200` sozinho não prova nada: outro serviço na mesma porta também responde 200.
 
 Caddy (o mesmo da rifa: **confira a rifa depois**): cole `deploy/vitrine-3d-servidor.caddy` dentro do bloco de
 `srv2212175.hstgr.cloud`, no começo, e:
@@ -66,6 +72,7 @@ Caddy (o mesmo da rifa: **confira a rifa depois**): cole `deploy/vitrine-3d-serv
 sudo cp -p /etc/caddy/Caddyfile /etc/caddy/Caddyfile.antes-vitrine-servidor
 sudo -u caddy caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 curl -sI https://srv2212175.hstgr.cloud/vitrine-3d/ | grep -ci content-security-policy   # 1 (2 = o bloco da rifa também põe CSP)
+curl -s https://srv2212175.hstgr.cloud/vitrine-3d/lojista.html | grep -c "Painel do lojista"   # 1 ou mais: o Caddy chega na Vitrine
 curl -sI https://srv2212175.hstgr.cloud/ | head -1                                         # a rifa continua 200
 ```
 
@@ -84,7 +91,7 @@ O `bin/deploy vitrine-3d` de hoje não faz o `npm ci` nem reinicia este serviço
 | `VITRINE_URL` | endereço público, na raiz do domínio ou terminando em `/vitrine-3d` |
 | `VITRINE_CHAVE` | 64 caracteres hexadecimais (`openssl rand -hex 32`); trocar a chave invalida os tokens guardados |
 | `VITRINE_DADOS` | banco, catálogos e fotos importadas; entra no backup |
-| `PORTA`, `HOST` | padrão `3005` em `127.0.0.1` (só o Caddy fala com ele) |
+| `PORTA`, `HOST` | padrão `3006` em `127.0.0.1` (só o Caddy fala com ele). Confira antes que a porta está livre (`sudo ss -ltnp \| grep :3006`, sem saída) |
 
 ## Armadilhas
 

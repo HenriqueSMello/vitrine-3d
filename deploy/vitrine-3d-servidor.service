@@ -1,13 +1,15 @@
 # Serviço do servidor da Vitrine 3D (servidor/servidor.mjs) na VPS. Ver servidor/README.md, "Publicar na VPS".
-# Antes de instalar, confira os dois caminhos abaixo (repositório e dados) e o do node (precisa do 22.13 ou mais novo).
+# <usuario> é um marcador: o README instala este arquivo trocando-o pelo usuário da VPS (sed). Não instale sem trocar.
+# Não use %h aqui: num serviço do sistema ele vira a pasta do root, mesmo com User=.
+# Confira também o caminho do node (precisa do 22.13 ou mais novo).
 [Unit]
 Description=Vitrine 3D: site, catálogos importados e integração com o Mercado Livre
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=henrique
-WorkingDirectory=/home/henrique/vitrine-3d/servidor
+User=<usuario>
+WorkingDirectory=/home/<usuario>/vitrine-3d/servidor
 ExecStart=/usr/bin/node --env-file=.env servidor.mjs
 Restart=on-failure
 RestartSec=5
@@ -16,7 +18,7 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/home/henrique/dados/vitrine-3d
+ReadWritePaths=/home/<usuario>/dados/vitrine-3d
 
 [Install]
 WantedBy=multi-user.target

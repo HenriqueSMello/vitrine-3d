@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // MODO SIMULADO: o painel do lojista inteiro, sem internet e sem credenciais, com um Mercado Livre falso.
-//   cd servidor && npm ci && npm run simulado      (abre em http://localhost:3005/lojista.html?convite=...)
+//   cd servidor && npm ci && npm run simulado      (abre em http://localhost:3006/lojista.html?convite=...)
 // Os dados ficam em servidor/dados-simulado/ (fora do git) e são recriados a cada vez.
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,7 +10,7 @@ import { lerConfig } from './config.mjs';
 import { abrirMlFalso, anuncioFalso, fotoFalsa } from './ml-falso.mjs';
 import { montar } from './servidor.mjs';
 
-const porta = Number(process.env.PORTA || 3005), site = `http://localhost:${porta}`;
+const porta = Number(process.env.PORTA || 3006), site = `http://localhost:${porta}`;
 const dados = join(fileURLToPath(new URL('.', import.meta.url)), 'dados-simulado');
 rmSync(dados, { recursive: true, force: true });
 

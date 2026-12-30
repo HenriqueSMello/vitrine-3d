@@ -22,7 +22,7 @@ export function lerConfig(env = process.env) {
     url: pega('VITRINE_URL').replace(/\/+$/, ''),
     chave: pega('VITRINE_CHAVE'),
     dados: resolve(String(env.VITRINE_DADOS || './dados')),
-    porta: Number(env.PORTA || 3005),
+    porta: Number(env.PORTA || 3006),
     host: String(env.HOST || '127.0.0.1'),
     authUrl: String(env.ML_AUTH_URL || PADRAO.authUrl),
     apiUrl: String(env.ML_API_URL || PADRAO.apiUrl).replace(/\/+$/, ''),
