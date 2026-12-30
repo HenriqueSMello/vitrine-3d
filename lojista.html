@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel do lojista · Vitrine 3D</title>
+<!-- Painel do lojista: conecta a conta do Mercado Livre e importa os anúncios para a loja na Vitrine.
+     Só funciona no servidor da Vitrine (servidor/servidor.mjs), que guarda os tokens; no GitHub Pages mostra um aviso. -->
+<link rel="stylesheet" href="vendor/inter-5.3.2/inter.css">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mute:#6e6e73;--line:#d2d2d7;--cor:#0071e3;--ok:#0a7d4f;--erro:#b3261e;--ml:#2d3277;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;padding-bottom:96px}
+a{color:var(--cor)}
+.nav{position:sticky;top:0;z-index:5;min-height:52px;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px max(18px,calc((100vw - 960px)/2));
+  background:rgba(245,245,247,.8);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(0,0,0,.06);font-size:15px}
+.nav b{font-weight:600}
+main{max-width:996px;margin:0 auto;padding:28px 18px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;letter-spacing:-.03em}
+.lead{font-size:17px;line-height:1.5;color:var(--mute);margin:10px 0 22px;max-width:640px}
+.caixa{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.caixa+.caixa{margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:980px;border:0;font:600 16px var(--font);cursor:pointer;text-decoration:none;color:#fff;background:var(--cor)}
+.btn.ml{background:#ffe600;color:var(--ml)}
+.btn.leve{background:#e8e8ed;color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #0071e399;outline-offset:2px}
+.aviso{border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.45;margin-bottom:14px;background:#fff4d6}
+.aviso.erro{background:#fde7e5;color:var(--erro)}.aviso.ok{background:#e3f4ec;color:var(--ok)}
+.linha{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label.campo{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
+select{font:15px var(--font);min-height:36px;border-radius:9px;border:1px solid var(--line);padding:0 8px;background:#fff;color:var(--ink)}
+.lista{list-style:none;display:grid;gap:12px;margin-top:16px}
+.anuncio{background:var(--card);border-radius:16px;padding:14px;display:grid;grid-template-columns:auto 72px 1fr;gap:12px;align-items:start}
+.anuncio input[type=checkbox]{width:22px;height:22px;margin-top:24px;accent-color:var(--cor)}
+.anuncio .miniatura{width:72px;height:72px;border-radius:10px;object-fit:contain;background:#fafafa}
+.anuncio h3{font-size:16px;line-height:1.3;font-weight:600}
+.meta{font-size:14px;color:var(--mute);margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.selo{font-size:12px;font-weight:600;border-radius:6px;padding:2px 7px;background:#e3f4ec;color:var(--ok)}
+.selo.falta{background:#fde7e5;color:var(--erro)}
+.angulos{grid-column:2 / -1;display:none;border-top:1px solid #ececf0;padding-top:12px}
+.anuncio.on .angulos{display:block}
+.angulos p{font-size:13px;color:var(--mute);line-height:1.45;margin-bottom:10px}
+.fotos{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.fotos figure{flex:0 0 84px;text-align:center;font-size:13px;font-weight:600}
+.fotos img{width:84px;height:84px;object-fit:contain;border-radius:8px;background:#fafafa;display:block;margin-bottom:2px}
+.escolha{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.escolha label{font-size:13px;display:grid;gap:4px;color:var(--mute)}
+.paginas{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:18px;font-size:14px;color:var(--mute)}
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:12px max(18px,calc((100vw - 960px)/2)) calc(12px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between;
+  background:rgba(255,255,255,.88);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:1px solid rgba(0,0,0,.08);font-size:15px}
+.resultado li{font-size:15px;line-height:1.45;margin:6px 0 0 18px}
+.resultado small{color:var(--mute);display:block}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="nav">
+  <b>Vitrine 3D · Painel do lojista</b>
+  <span class="linha" id="conta" hidden><span id="apelido"></span><button class="btn leve" id="sair" type="button">Sair</button></span>
+</div>
+<main>
+  <div id="mensagem" role="status"></div>
+
+  <section id="entrar" hidden>
+    <h1>Traga os seus anúncios do Mercado Livre</h1>
+    <p class="lead">Conecte a conta da sua loja pelo login oficial do Mercado Livre. A Vitrine lê só os seus anúncios (título, preço, estoque, fotos e link), monta o catálogo e mostra cada tênis em 3D e no pé do cliente.</p>
+    <div class="caixa">
+      <p class="lead" id="convidado" hidden style="margin-top:0">Você recebeu um convite para criar a loja <b id="convidadoLoja"></b>.</p>
+      <a class="btn ml" id="conectar" href="api/ml/conectar">Conectar com o Mercado Livre</a>
+      <p class="lead" style="font-size:14px;margin:14px 0 0">A sua senha fica com o Mercado Livre: a Vitrine nunca a vê. Você pode tirar o acesso quando quiser, no próprio Mercado Livre.</p>
+    </div>
+  </section>
+
+  <section id="painel" hidden>
+    <h1>Escolha o que vai para a Vitrine</h1>
+    <p class="lead">Marque os anúncios e confira as fotos de cada ângulo. A Vitrine tira o fundo branco sozinha; foto com outro fundo funciona, mas o fundo aparece no 3D.</p>
+    <div class="caixa linha">
+      <label class="campo">Loja <select id="loja"></select></label>
+      <a id="verLoja" target="_blank" rel="noopener">Ver a loja ›</a>
+      <button class="btn leve" id="atualizar" type="button">Buscar de novo no Mercado Livre</button>
+    </div>
+    <div class="caixa resultado" id="resultado" hidden></div>
+    <p class="lead" id="contagem" style="margin:18px 0 0"></p>
+    <ul class="lista" id="anuncios"></ul>
+    <div class="paginas" id="paginas" hidden>
+      <button class="btn leve" id="anterior" type="button">‹ Anteriores</button>
+      <span id="paginaAtual"></span>
+      <button class="btn leve" id="proxima" type="button">Próximos ›</button>
+    </div>
+  </section>
+
+  <section id="semServidor" hidden>
+    <h1>Painel indisponível aqui</h1>
+    <p class="lead">O painel do lojista só funciona no servidor da Vitrine 3D, que guarda a ligação com o Mercado Livre. Abra pelo link que a Vitrine enviou.</p>
+  </section>
+</main>
+<div class="barra" id="barra" hidden>
+  <span id="escolhidos">Nenhum anúncio marcado</span>
+  <button class="btn" id="importar" type="button" disabled>Importar para a Vitrine</button>
+</div>
+
+<script type="module">
+import { esc } from './loja.js';
+
+const $ = (s) => document.querySelector(s);
+const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const ANGULOS = [
+  ['lat', 'Lado de fora (pé esquerdo, bico para a esquerda)', true], ['med', 'Lado de dentro (bico para a direita)', true],
+  ['03', 'Par visto de trás', true], ['04', 'Par visto da frente e de cima', true],
+  ['topL', 'Pé esquerdo de cima (opcional)', false], ['topR', 'Pé direito de cima (opcional)', false],
+];
+const ERROS = {
+  negado: 'Você não autorizou a Vitrine no Mercado Livre. Quando quiser, é só conectar de novo.',
+  estado: 'O login demorou demais ou foi aberto em outro navegador. Tente conectar de novo.',
+  convite: 'Este convite não vale mais (já foi usado ou passou de 7 dias). Peça um novo à Vitrine.',
+  'outra-conta': 'Esta loja já está ligada a outra conta do Mercado Livre. Entre com a conta certa ou peça ajuda à Vitrine.',
+  'sem-loja': 'Esta conta do Mercado Livre ainda não tem loja na Vitrine. Use o link de convite que a Vitrine enviou.',
+  ml: 'O Mercado Livre não confirmou o login. Tente de novo em alguns minutos.',
+};
+const marcados = new Map();   // id do anúncio -> { anuncio, fotos: { lat: 1, ... } }
+let pagina = 1, dados = null, lojas = [];
+
+function mostrar(texto, tipo = '') { $('#mensagem').innerHTML = texto ? `<div class="aviso ${tipo}">${esc(texto)}</div>` : ''; }
+async function pedir(caminho, opcoes = {}) {
+  const r = await fetch(caminho, { credentials: 'same-origin', ...opcoes, headers: { accept: 'application/json', ...(opcoes.body && { 'content-type': 'application/json' }) } });
+  const tipo = r.headers.get('content-type') ?? '';
+  if (!tipo.includes('application/json')) throw Object.assign(new Error('sem servidor'), { semServidor: true });
+  const corpo = await r.json();
+  if (!r.ok) throw Object.assign(new Error(corpo.erro || 'Não deu certo. Tente de novo.'), { status: r.status, corpo });
+  return corpo;
+}
+
+function telaDeEntrada() {
+  const convite = new URLSearchParams(location.search).get('convite');
+  if (convite) {
+    $('#conectar').href = `api/ml/conectar?convite=${encodeURIComponent(convite)}`;
+    $('#convidado').hidden = false; $('#convidadoLoja').textContent = 'na Vitrine 3D';
+  }
+  $('#entrar').hidden = false;
+}
+
+function urlDaLoja(id) {
+  // Mesma regra de urlLoja (loja.js): na raiz do domínio, /<loja>/; em /vitrine-3d/, ?loja=<loja>.
+  return location.pathname.startsWith('/vitrine-3d/') ? `./?loja=${encodeURIComponent(id)}` : `/${encodeURIComponent(id)}/`;
+}
+
+function contar() {
+  const n = marcados.size;
+  $('#escolhidos').textContent = n ? `${n} anúncio(s) marcado(s)` : 'Nenhum anúncio marcado';
+  $('#importar').disabled = !n || n > 20;
+  if (n > 20) $('#escolhidos').textContent = `${n} marcados: importe até 20 por vez`;
+}
+
+function desenharAnuncio(a) {
+  const li = document.createElement('li');
+  const escolha = marcados.get(a.id)?.fotos ?? Object.fromEntries(ANGULOS.slice(0, 4).map(([k], i) => [k, i < a.fotos.length ? i + 1 : 0]));
+  const poucas = a.fotos.length < 4;
+  li.className = `anuncio${marcados.has(a.id) ? ' on' : ''}`;
+  li.innerHTML = `
+    <input type="checkbox" aria-label="Importar ${esc(a.titulo)}" ${marcados.has(a.id) ? 'checked' : ''} ${poucas ? 'disabled' : ''}>
+    <img class="miniatura" src="${esc(a.fotos[0]?.url ?? '')}" alt="" loading="lazy" referrerpolicy="no-referrer">
+    <div>
+      <h3>${esc(a.titulo)}</h3>
+      <div class="meta"><span>${Number.isFinite(a.preco) ? brl(a.preco) : 'sem preço'}</span><span>${a.estoque === null ? '' : a.estoque ? `${a.estoque} em estoque` : 'sem estoque'}</span>
+        <span>${a.fotos.length} foto(s)</span>${a.importado ? '<span class="selo">já na Vitrine</span>' : ''}${poucas ? '<span class="selo falta">precisa de 4 fotos</span>' : ''}</div>
+    </div>
+    <div class="angulos">
+      <p>Diga qual foto mostra cada ângulo. As quatro primeiras são obrigatórias; com as de cima, o provador fica mais fiel. Como fotografar: <a href="guia-de-fotos.html" target="_blank" rel="noopener">guia de fotos</a>.</p>
+      <div class="fotos">${a.fotos.map((f, i) => `<figure><img src="${esc(f.url)}" alt="Foto ${i + 1}" loading="lazy" referrerpolicy="no-referrer">${i + 1}</figure>`).join('')}</div>
+      <div class="escolha">${ANGULOS.map(([k, nome, obrigatoria]) => `<label>${esc(nome)}
+        <select data-k="${k}">${obrigatoria ? '' : '<option value="0">Nenhuma</option>'}${a.fotos.map((_, i) => `<option value="${i + 1}" ${escolha[k] === i + 1 ? 'selected' : ''}>Foto ${i + 1}</option>`).join('')}</select></label>`).join('')}</div>
+    </div>`;
+  const caixa = li.querySelector('input');
+  const ler = () => Object.fromEntries([...li.querySelectorAll('select')].map((s) => [s.dataset.k, Number(s.value)]));
+  caixa.onchange = () => {
+    if (caixa.checked) marcados.set(a.id, { anuncio: a, fotos: ler() }); else marcados.delete(a.id);
+    li.classList.toggle('on', caixa.checked); contar();
+  };
+  li.querySelectorAll('select').forEach((s) => { s.onchange = () => { if (marcados.has(a.id)) marcados.get(a.id).fotos = ler(); }; });
+  return li;
+}
+
+async function carregarAnuncios({ atualizar = false } = {}) {
+  $('#contagem').textContent = 'Buscando os seus anúncios no Mercado Livre…';
+  $('#anuncios').innerHTML = '';
+  try {
+    dados = await pedir(`api/ml/anuncios?pagina=${pagina}${atualizar ? '&atualizar=1' : ''}`);
+  } catch (e) {
+    if (e.status === 401) { $('#painel').hidden = true; $('#barra').hidden = true; telaDeEntrada(); }
+    $('#contagem').textContent = '';
+    return mostrar(e.message, 'erro');
+  }
+  pagina = dados.pagina;
+  $('#contagem').textContent = dados.total ? `${dados.total} anúncio(s) ativo(s) na sua conta.` : 'Não encontramos anúncios ativos nesta conta do Mercado Livre.';
+  dados.anuncios.forEach((a) => $('#anuncios').append(desenharAnuncio(a)));
+  $('#paginas').hidden = dados.paginas < 2;
+  $('#paginaAtual').textContent = `Página ${dados.pagina} de ${dados.paginas}`;
+  $('#anterior').disabled = dados.pagina <= 1; $('#proxima').disabled = dados.pagina >= dados.paginas;
+}
+
+function escolherLoja() {
+  const id = $('#loja').value;
+  $('#verLoja').href = urlDaLoja(id);
+  $('#verLoja').hidden = !lojas.find((l) => l.id === id)?.produtos;
+}
+
+async function importar() {
+  const loja = $('#loja').value, lista = [...marcados.values()];
+  const faltando = lista.find(({ fotos }) => ANGULOS.slice(0, 4).some(([k]) => !fotos[k]));
+  if (faltando) return mostrar(`Escolha as quatro fotos obrigatórias de "${faltando.anuncio.titulo}".`, 'erro');
+  $('#importar').disabled = true; $('#importar').textContent = 'Importando… pode levar um minuto';
+  mostrar('');
+  try {
+    let r;
+    try {
+      r = await pedir(`api/lojas/${encodeURIComponent(loja)}/importar`, { method: 'POST', body: JSON.stringify({ anuncios: lista.map(({ anuncio, fotos }) => ({ id: anuncio.id, fotos: Object.fromEntries(Object.entries(fotos).filter(([, n]) => n)) })) }) });
+    } catch (e) { if (!e.corpo?.erros) throw e; r = e.corpo; }
+    const nome = (id) => marcados.get(id)?.anuncio.titulo ?? id;
+    $('#resultado').hidden = false;
+    $('#resultado').innerHTML = `
+      ${r.importados.length ? `<div class="aviso ok">${r.importados.length} anúncio(s) na Vitrine. <a href="${esc(urlDaLoja(loja))}" target="_blank" rel="noopener">Ver a loja ›</a></div>` : ''}
+      ${r.erros.length ? `<div class="aviso erro">${r.erros.length} anúncio(s) não entraram:</div><ul>${r.erros.map((e) => `<li>${esc(nome(e.id))}<small>${esc(e.mensagem)}</small></li>`).join('')}</ul>` : ''}
+      ${r.importados.some((i) => i.avisos.length) ? `<p style="margin-top:12px">Para conferir:</p><ul>${r.importados.filter((i) => i.avisos.length).map((i) => `<li>${esc(i.nome)}${i.avisos.map((m) => `<small>${esc(m)}</small>`).join('')}</li>`).join('')}</ul>` : ''}`;
+    r.importados.forEach((i) => marcados.delete(i.id));
+    const l = lojas.find((x) => x.id === loja); if (l) l.produtos += r.importados.length;
+    escolherLoja(); contar();
+    $('#resultado').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    await carregarAnuncios();
+  } catch (e) { mostrar(e.message, 'erro'); }
+  finally { $('#importar').textContent = 'Importar para a Vitrine'; contar(); }
+}
+
+async function iniciar() {
+  const erro = new URLSearchParams(location.search).get('erro');
+  if (erro) mostrar(ERROS[erro] ?? 'Não deu certo. Tente de novo.', 'erro');
+  let eu;
+  try { eu = await pedir('api/eu'); }
+  catch (e) {
+    if (e.semServidor) { $('#semServidor').hidden = false; return; }
+    if (e.status === 401) return telaDeEntrada();
+    return mostrar(e.message, 'erro');
+  }
+  lojas = eu.lojas;
+  if (!eu.conectado || !lojas.length) { telaDeEntrada(); if (!lojas.length) mostrar(ERROS['sem-loja'], 'erro'); return; }
+  history.replaceState(null, '', location.pathname);   // tira o convite e o erro do endereço
+  $('#conta').hidden = false; $('#apelido').textContent = eu.apelido;
+  $('#loja').innerHTML = lojas.map((l) => `<option value="${esc(l.id)}">${esc(l.nome)}</option>`).join('');
+  $('#loja').onchange = escolherLoja; escolherLoja();
+  $('#painel').hidden = false; $('#barra').hidden = false;
+  await carregarAnuncios();
+}
+
+$('#importar').onclick = importar;
+$('#atualizar').onclick = () => { pagina = 1; carregarAnuncios({ atualizar: true }); };
+$('#anterior').onclick = () => { pagina--; carregarAnuncios(); };
+$('#proxima').onclick = () => { pagina++; carregarAnuncios(); };
+$('#sair').onclick = async () => { try { await pedir('api/sair', { method: 'POST', body: '{}' }); } catch {} location.replace(location.pathname); };
+iniciar();
+</script>
+</body>
+</html>

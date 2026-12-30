@@ -9,7 +9,7 @@ import { RESERVADOS, regras } from '../loja.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const FOTOS = ['lat', 'med', '03', '04'], FOTOS_EXTRAS = ['topL', 'topR'];
-const { ID_LOJA, ehTexto, ehCor, ehId, caminho } = regras;
+const { ID_LOJA, ehTexto, ehCor, ehId, caminho, linkDoAnuncio, ehEstoque } = regras;
 const ver = (v) => (v === undefined ? 'nada' : JSON.stringify(v));
 
 function problemaDoId(id) {
@@ -89,6 +89,8 @@ export function validarLoja(d, { raiz = RAIZ } = {}) {
     if (!ehTexto(p.name)) erros.push(`${onde}, name: falta o nome do tênis`);
     if (typeof p.price === 'string') erros.push(`${onde}, price: ${ver(p.price)} está entre aspas; escreva só o número, com ponto nos centavos: 499.90`);
     else if (!(Number.isFinite(p.price) && p.price > 0)) erros.push(`${onde}, price: ${ver(p.price)} não é um preço; use um número maior que zero, como 499.90`);
+    if (p.estoque !== undefined && p.estoque !== null && !ehEstoque(p.estoque)) erros.push(`${onde}, estoque: ${ver(p.estoque)} não é aceito; use um número inteiro, 0 ou mais`);
+    if (p.link !== undefined && p.link !== null && p.link !== '' && !linkDoAnuncio(p.link)) erros.push(`${onde}, link: ${ver(p.link)} não é aceito; use o link https do anúncio no Mercado Livre`);
     if (p.tint !== undefined && (!Array.isArray(p.tint) || p.tint.length !== 3)) avisos.push(`${onde}, tint: precisa ter exatamente três cores; o site vai usar as padrão`);
     cores(`${onde}, tint`, p.tint);
     if (!Array.isArray(p.variants) || !p.variants.length) { erros.push(`${onde}, variants: cadastre ao menos uma cor`); return; }

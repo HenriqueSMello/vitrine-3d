@@ -9,9 +9,9 @@ DESTINO="${DESTINO:-jarvis-vps:/var/www/vitrine-3d/}"
 
 # Lista de permissão: só isto sai daqui. Arquivo novo do site precisa entrar aqui.
 PASTAS=(vendor img models3d lojas)
-ARQUIVOS=(dims.js foot3d.js gen3d.js loja.js swipe.js index.html provador.html privacidade.html guia-de-fotos.html 404.html)
+ARQUIVOS=(dims.js foot3d.js gen3d.js loja.js swipe.js index.html provador.html privacidade.html guia-de-fotos.html 404.html lojista.html)
 # Ficam de fora de propósito.
-FORA=(README.md AGENTS.md CHECKPOINT.md KIT-DE-VENDA.md PESQUISA-CONCORRENTES.md tools testes deploy)
+FORA=(README.md AGENTS.md CHECKPOINT.md KIT-DE-VENDA.md PESQUISA-CONCORRENTES.md tools testes deploy servidor)
 
 # Caminhos do próprio site: nunca podem ser nome de loja. A lista se repete em loja.js e, duas vezes,
 # em vitrine-3d.caddy; o script confere se são todas iguais.

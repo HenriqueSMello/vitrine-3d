@@ -49,7 +49,7 @@ test('catálogo: abre no GitHub Pages, fotos carregam, tudo com noindex', async 
   assert.deepEqual(await semNome(p), []);
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rolagem lateral');
   limpa(p);
-  for (const f of ['index.html', 'provador.html', 'privacidade.html', 'guia-de-fotos.html', '404.html']) {
+  for (const f of ['index.html', 'provador.html', 'privacidade.html', 'guia-de-fotos.html', '404.html', 'lojista.html']) {
     assert.match(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), /<meta name="robots" content="noindex">/, f);
   }
 });

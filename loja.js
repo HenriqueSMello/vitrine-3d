@@ -19,6 +19,13 @@ const ehId = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]+$/.test(v);
 const lista = (v) => (Array.isArray(v) ? v : []);
 // só arquivos do próprio site: sem esquema (javascript:, https:), sem "/" inicial e sem ".."
 const caminho = (v) => (typeof v === 'string' && /^[\w-][\w./-]*$/.test(v) && !v.includes('..') ? v : null);
+// Link do anúncio na plataforma de origem (hoje, o Mercado Livre): só https e só os domínios dele.
+const MERCADO = /^(?:[\w-]+\.)*(?:mercadolivre\.com\.br|mercadolibre\.com)$/i;
+function linkDoAnuncio(v) {
+  if (typeof v !== 'string') return null;
+  try { const u = new URL(v); return u.protocol === 'https:' && MERCADO.test(u.hostname) && !u.username && !u.password ? u.href : null; } catch { return null; }
+}
+const ehEstoque = (v) => Number.isInteger(v) && v >= 0;
 
 /** Texto branco ou preto sobre a cor da loja: o que contrastar mais. */
 export function corDoTexto(hex) {
@@ -33,7 +40,7 @@ function erro(codigo, mensagem, causa) {
   return Object.assign(new Error(mensagem, { cause: causa }), { codigo });
 }
 /** Regras de formato, usadas também por tools/loja.mjs para não divergirem do site. */
-export const regras = { ID_LOJA, ehTexto, ehCor, ehId, caminho, lerWhatsapp };
+export const regras = { ID_LOJA, ehTexto, ehCor, ehId, caminho, lerWhatsapp, linkDoAnuncio, ehEstoque };
 
 const inexistente = () => erro('inexistente', 'Não encontramos esta loja. Confira o endereço ou peça o link novamente a quem o enviou.');
 const indisponivel = (causa) => console.error('Falha ao ler loja.json:', causa) || erro('indisponivel', 'Não foi possível abrir a loja agora. Verifique a sua conexão e tente de novo.', causa);
@@ -79,6 +86,8 @@ function lerProduto(p) {
   return {
     id: p.id, name: p.name.trim(), brand: texto(p.brand, 'Outros'), tag: texto(p.tag), desc: texto(p.desc), price: p.price,
     tint: tint.length === 3 ? tint : ['#e3ece6', '#ecebe4', '#f4f1ea'], nick, sku, colors, variants,
+    // Só nos catálogos importados: estoque e link do anúncio na plataforma (null quando não há).
+    estoque: ehEstoque(p.estoque) ? p.estoque : null, link: linkDoAnuncio(p.link),
   };
 }
 
