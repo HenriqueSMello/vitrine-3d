@@ -334,6 +334,8 @@ model-viewer[ar-status="session-started"],model-viewer[ar-status="object-placed"
       </button>
       <button class="add" id="buyBtn">Comprar no WhatsApp</button>
       <p class="note" id="buyNote" hidden>Esta loja ainda não cadastrou um número de WhatsApp para pedidos.</p>
+      <p class="note" id="stockNote" hidden>Esgotado no momento. Pergunte à loja se vai chegar mais.</p>
+      <p class="note" id="mlNote" hidden><a id="mlLink" target="_blank" rel="noopener">Ver este anúncio no Mercado Livre ›</a></p>
       <p class="note" id="arNote" role="status"></p>
     </div>
   </div>
@@ -534,6 +536,8 @@ function iniciar(loja) {
     cur = p; size = null;
     $('#pTag').textContent = p.tag; $('#pPrice').textContent = [brl(p.price), loja.parcelamento].filter(Boolean).join('  ·  ');
     $('#pDesc').textContent = p.desc;
+    $('#stockNote').hidden = p.estoque !== 0;
+    $('#mlNote').hidden = !p.link; if (p.link) $('#mlLink').href = p.link;   // link já validado em loja.js (https, só Mercado Livre)
     $('#sizes').innerHTML = '';
     [36,37,38,39,40,41,42,43].forEach((s) => {
       const b = document.createElement('button'); b.textContent = s; b.setAttribute('aria-pressed', false);

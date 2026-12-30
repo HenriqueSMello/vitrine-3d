@@ -1,2 +1,8 @@
 node_modules/
 importacoes/
+# Servidor: segredos e dados de clientes nunca entram no git (o repositório é público)
+.env
+*.db
+*.db-*
+servidor/dados/
+servidor/dados-simulado/

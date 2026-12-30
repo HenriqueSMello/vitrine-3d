@@ -1,0 +1,18 @@
+{
+  "name": "vitrine-3d-servidor",
+  "private": true,
+  "type": "module",
+  "description": "Servidor da Vitrine 3D na VPS: site, catálogos importados (fora do git) e integração com o Mercado Livre.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file=.env servidor.mjs",
+    "simulado": "node simulado.mjs",
+    "convite": "node --env-file=.env admin.mjs convite",
+    "test": "node --test ../testes/mercadolivre.test.mjs"
+  },
+  "dependencies": {
+    "sharp": "0.34.5"
+  }
+}
