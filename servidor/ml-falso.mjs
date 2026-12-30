@@ -17,7 +17,7 @@ export async function fotoFalsa({ largura = 1200, altura = 1200, fundo = '#fffff
   return sharp(Buffer.from(svg)).jpeg({ quality: 85 }).toBuffer();
 }
 
-export async function abrirMlFalso({ clientId = '1234567890', clientSecret = 'segredo-de-teste', redirectUri, usuarios = [], negar = false, comRenovacao = true } = {}) {
+export async function abrirMlFalso({ clientId = '1234567890', clientSecret = 'segredo-de-teste', redirectUri, usuarios = [], negar = false, comRenovacao = true, atrasoRenovacao = 0 } = {}) {
   const codigos = new Map(), acessos = new Map(), renovacoes = new Map(), scrolls = new Map(), fotos = new Map();
   const chamadas = [];
   let aprovar = usuarios[0]?.id;
@@ -63,6 +63,7 @@ export async function abrirMlFalso({ clientId = '1234567890', clientSecret = 'se
           return json(res, 200, emitir(c.usuario));
         }
         if (f.get('grant_type') === 'refresh_token') {
+          await new Promise((ok) => setTimeout(ok, atrasoRenovacao));   // nos testes: garante pedidos ao mesmo tempo
           const id = renovacoes.get(f.get('refresh_token'));
           renovacoes.delete(f.get('refresh_token'));   // uso único
           if (!id) return json(res, 400, { error: 'invalid_grant', message: 'Error validating grant.' });

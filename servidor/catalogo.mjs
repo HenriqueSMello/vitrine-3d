@@ -7,6 +7,8 @@ import { RESERVADOS, regras } from '../loja.js';
 import { validarLoja } from '../tools/loja.mjs';
 import { LADO, OBRIGATORIAS, baixarFoto, tratarFoto } from './fotos.mjs';
 
+const NOMES = { lat: 'Lado de fora', med: 'Lado de dentro', '03': 'De trás', '04': 'De cima', topL: 'Pé esquerdo de cima', topR: 'Pé direito de cima' };
+
 export const RAIZ_SITE = fileURLToPath(new URL('..', import.meta.url));
 
 /** O id de uma loja nova não pode ser reservado nem já existir no repositório público. */
@@ -64,9 +66,9 @@ export async function importarAnuncio({ dados, loja, nome, anuncio, escolha, opc
   for (const [k, n] of Object.entries(lados)) {
     let b;
     try { b = await baixarFoto(anuncio.fotos[n - 1].url, opcoesFoto); }
-    catch (e) { throw new Error(`foto ${n} (${k}): ${e.message}`); }
+    catch (e) { throw new Error(`${NOMES[k]} (foto ${n}): ${e.message}`); }
     const { webp, avisos: a } = await tratarFoto(b, LADO[k]);
-    a.forEach((m) => avisos.push(`foto ${n} (${k}): ${m}`));
+    a.forEach((m) => avisos.push(`${NOMES[k]} (foto ${n}): ${m}`));
     prontas.push([`${vid}_${k}.webp`, webp]);
   }
   const img = join(dados, 'img');
@@ -87,8 +89,13 @@ export async function importarAnuncio({ dados, loja, nome, anuncio, escolha, opc
   const { erros, avisos: av } = validarLoja(proximo, { raiz: dados });
   const meus = erros.filter((m) => m.includes(anuncio.titulo) || m.includes(vid));
   if (meus.length) throw new Error(meus.join('; '));
-  // avisos de foto (pequena, em pé, sem transparência) vêm da mesma conferência do tools/loja.mjs
-  av.filter((m) => m.includes(vid)).forEach((m) => avisos.push(m));
+  // Avisos de foto (pequena, em pé, sem transparência) vêm da mesma conferência do tools/loja.mjs, em palavras do lojista.
+  const nomeDe = (k) => `${NOMES[k]} (foto ${lados[k]})`;
+  for (const m of av.filter((x) => x.includes(vid))) {
+    const f = m.match(new RegExp(`a foto img/${vid}_(\\w+)\\.webp (.+)$`));
+    if (f && lados[f[1]]) avisos.push(`${nomeDe(f[1])}: ${f[2]}`);
+  }
+  if (!lados.topL || !lados.topR) avisos.push('sem as duas fotos de cima (pé esquerdo e direito): o tênis aparece no provador, mas menos fiel no cadarço e no bico');
   const pasta = join(dados, 'lojas', loja);
   mkdirSync(pasta, { recursive: true });
   gravar(join(pasta, 'loja.json'), JSON.stringify(proximo, null, 2) + '\n');

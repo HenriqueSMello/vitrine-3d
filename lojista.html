@@ -164,7 +164,7 @@ function desenharAnuncio(a) {
     <img class="miniatura" src="${esc(a.fotos[0]?.url ?? '')}" alt="" loading="lazy" referrerpolicy="no-referrer">
     <div>
       <h3>${esc(a.titulo)}</h3>
-      <div class="meta"><span>${Number.isFinite(a.preco) ? brl(a.preco) : 'sem preço'}</span><span>${a.estoque === null ? '' : `${a.estoque} em estoque`}</span>
+      <div class="meta"><span>${Number.isFinite(a.preco) ? brl(a.preco) : 'sem preço'}</span><span>${a.estoque === null ? '' : a.estoque ? `${a.estoque} em estoque` : 'sem estoque'}</span>
         <span>${a.fotos.length} foto(s)</span>${a.importado ? '<span class="selo">já na Vitrine</span>' : ''}${poucas ? '<span class="selo falta">precisa de 4 fotos</span>' : ''}</div>
     </div>
     <div class="angulos">
