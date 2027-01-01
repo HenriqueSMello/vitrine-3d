@@ -1,6 +1,6 @@
 # CHECKPOINT: Vitrine 3D
 
-Atualizado em **30/12/2026** pelo Claude (PR 9, integração com o Mercado Livre). Ordem de leitura: `~/dev/HANDOFF.md`, depois este arquivo.
+Atualizado em **01/01/2027** pelo Claude (vendedor decidido; antes, PR 9, integração com o Mercado Livre). Ordem de leitura: `~/dev/HANDOFF.md`, depois este arquivo.
 
 **Branch de base:** `main`. Mesclar publica no GitHub Pages: https://henriquesmello.github.io/vitrine-3d/. O repositório é **público**: nada de segredo nem dado de cliente.
 
@@ -23,7 +23,7 @@ Atualizado em **30/12/2026** pelo Claude (PR 9, integração com o Mercado Livre
 - **Mercado Livre (PR 9):** (1) cadastrar o aplicativo em https://developers.mercadolivre.com.br/devcenter com a URL de retorno **exatamente** `https://srv2212175.hstgr.cloud/vitrine-3d/api/ml/retorno`, escopos de leitura e `offline_access`, PKCE ligado; (2) pôr App ID, Secret Key e `VITRINE_CHAVE` no `servidor/.env` da VPS; (3) publicar pelo Mac: serviço `vitrine-3d-servidor` e trecho do Caddy, conferindo a rifa depois. Passo a passo em `servidor/README.md`. (4) Criar o convite de cada loja com `npm run convite`.
 - Testar a câmera em iPhone e Android com pés reais: é o que destrava a venda.
 - Fotos: o Henrique disse em 30/12 que as atuais vêm da plataforma do fornecedor, com acesso dado a ele, e que a permissão está ok. Tirar o `noindex` é mudança à parte, por PR.
-- Empresa e e-mail em `privacidade.html`; WhatsApp da loja de demonstração.
+- Empresa e e-mail em `privacidade.html`: decididos em 31/12, **HM Software (MEI)** e **digitalsolutionsnazario@gmail.com**; falta o CNPJ e pôr os dois na página (uma IA pode fazer a parte do e-mail). WhatsApp da loja de demonstração.
 
 ## Comandos
 ```bash
